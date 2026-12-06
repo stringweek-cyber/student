@@ -75,6 +75,20 @@ body { font-family: 'Noto Sans KR', sans-serif; background: #f0f4f8; color: #1e2
 .memo-quick-chip { padding: 8px 16px; border-radius: 20px; font-size: 14px; font-weight: 600; cursor: pointer; border: 1.5px solid #e2e8f0; background: #f8fafc; color: #64748b; font-family: 'Noto Sans KR', sans-serif; transition: all .14s; user-select: none; }
 .memo-quick-chip:active { transform: scale(.91); background: #eff6ff; border-color: #3b82f6; color: #3b82f6; }
 .memo-quick-chip.active { background: #3b82f6; border-color: #3b82f6; color: #fff; }
+/* 추가 기본 버튼 (보라 계열) */
+.memo-quick-chip.preset { background: #faf5ff; border-color: #e9d5ff; color: #7c3aed; }
+.memo-quick-chip.preset.active { background: #8b5cf6; border-color: #8b5cf6; color: #fff; }
+/* 사용자 추가 버튼 (초록 계열) */
+.memo-quick-chip.custom { background: #f0fdf4; border-color: #bbf7d0; color: #059669; display: inline-flex; align-items: center; gap: 6px; padding-right: 10px; }
+.memo-quick-chip.custom.active { background: #10b981; border-color: #10b981; color: #fff; }
+.memo-quick-chip.custom .cw-del { font-size: 12px; line-height: 1; opacity: .55; padding: 2px; }
+.memo-quick-chip.custom.active .cw-del { opacity: .85; }
+.custom-add-row { display: flex; gap: 6px; margin-bottom: 8px; }
+.custom-add-input { flex: 1; min-width: 0; border: 1.5px dashed #bbf7d0; border-radius: 20px; padding: 8px 14px; font-size: 14px; font-family: 'Noto Sans KR', sans-serif; background: #fff; color: #1e293b; outline: none; }
+.custom-add-input:focus { border-style: solid; border-color: #10b981; }
+.custom-add-input::placeholder { color: #a7c4b5; }
+.custom-add-btn { padding: 8px 14px; border-radius: 20px; border: 1.5px solid #10b981; background: #ecfdf5; color: #059669; font-size: 14px; font-weight: 700; cursor: pointer; white-space: nowrap; font-family: 'Noto Sans KR', sans-serif; }
+.custom-add-btn:active { transform: scale(.94); }
 
 .memo-box { width: 100%; background: #f8fafc; border: 1.5px solid #e2e8f0; border-radius: 10px; color: #1e293b; font-family: 'Noto Sans KR', sans-serif; font-size: 15px; padding: 9px 11px; resize: none; height: 70px; outline: none; }
 .memo-box:focus { border-color: #3b82f6; background: #fff; }
@@ -299,16 +313,6 @@ body { font-family: 'Noto Sans KR', sans-serif; background: #f0f4f8; color: #1e2
         </div>
       </div>
       <div class="grp">
-        <div class="glabel">상세</div>
-        <div class="chips" id="detail-chips">
-          <div class="chip" id="c-detail-생리결석" onclick="pickSingle('detail','생리결석',this)">생리결석</div>
-          <div class="chip" id="c-detail-체험학습" onclick="pickSingle('detail','체험학습',this)">체험학습</div>
-          <div class="chip" id="c-detail-독감"    onclick="pickSingle('detail','독감',this)">독감</div>
-          <div class="chip" id="c-detail-운동부"  onclick="pickSingle('detail','운동부',this)">운동부</div>
-          <div class="chip" id="c-detail-경조사"  onclick="pickSingle('detail','경조사',this)">경조사</div>
-        </div>
-      </div>
-      <div class="grp">
         <div class="glabel">교시 <span style="color:#94a3b8;font-weight:500;font-size:12px;">(지각은 이전, 조퇴는 이후 자동클릭)</span><button type="button" class="period-clear-btn" onclick="clearPeriod()">깨끗이</button></div>
         <div class="chips" id="period-chips">
           <div class="chip" id="c-period-조회"  onclick="pickMulti('period','조회',this)">조회</div>
@@ -330,6 +334,16 @@ body { font-family: 'Noto Sans KR', sans-serif; background: #f0f4f8; color: #1e2
           <div class="memo-quick-chip" onclick="fillMemo('두통',this)">두통</div>
           <div class="memo-quick-chip" onclick="fillMemo('복통',this)">복통</div>
           <div class="memo-quick-chip" onclick="fillMemo('병원진료',this)">병원진료</div>
+        </div>
+        <div class="memo-quick-chips">
+          <div class="memo-quick-chip preset" onclick="fillMemo('생리통',this)">생리통</div>
+          <div class="memo-quick-chip preset" onclick="fillMemo('학교장 허가 교외체험학습',this)">학교장 허가 교외체험학습</div>
+          <div class="memo-quick-chip preset" onclick="fillMemo('독감',this)">독감</div>
+        </div>
+        <div class="memo-quick-chips" id="customChips"></div>
+        <div class="custom-add-row">
+          <input type="text" class="custom-add-input" id="customWordInput" placeholder="자주 쓰는 단어 추가" maxlength="30">
+          <button type="button" class="custom-add-btn" onclick="addCustomWord()">+ 추가</button>
         </div>
         <textarea class="memo-box" id="memoInput" placeholder="추가 메모를 입력하세요."></textarea>
       </div>
@@ -438,16 +452,6 @@ body { font-family: 'Noto Sans KR', sans-serif; background: #f0f4f8; color: #1e2
       </div>
     </div>
 
-    <div class="edit-grp">
-      <div class="edit-glabel">상세</div>
-      <div class="edit-chips edit-detail-row" id="edit-detail-chips">
-        <div class="edit-chip" id="ec-detail-체험학습" onclick="editPickSingle('detail','체험학습',this)">체험학습</div>
-        <div class="edit-chip" id="ec-detail-독감"    onclick="editPickSingle('detail','독감',this)">독감</div>
-        <div class="edit-chip" id="ec-detail-생리결석" onclick="editPickSingle('detail','생리결석',this)">생리결석</div>
-        <div class="edit-chip" id="ec-detail-운동부"  onclick="editPickSingle('detail','운동부',this)">운동부</div>
-        <div class="edit-chip" id="ec-detail-경조사"  onclick="editPickSingle('detail','경조사',this)">경조사</div>
-      </div>
-    </div>
 
     <div class="edit-grp">
       <div class="edit-glabel" style="display:flex;align-items:center;gap:6px;">교시 <span style="color:#94a3b8;font-weight:500;font-size:11px;">(지각은 이전, 조퇴는 이후 자동클릭)</span><button type="button" class="period-clear-btn" onclick="clearEditPeriod()">깨끗이</button></div>
@@ -474,6 +478,12 @@ body { font-family: 'Noto Sans KR', sans-serif; background: #f0f4f8; color: #1e2
         <div class="memo-quick-chip" onclick="fillEditMemo('복통',this)">복통</div>
         <div class="memo-quick-chip" onclick="fillEditMemo('병원진료',this)">병원진료</div>
       </div>
+      <div class="memo-quick-chips">
+        <div class="memo-quick-chip preset" onclick="fillEditMemo('생리통',this)">생리통</div>
+        <div class="memo-quick-chip preset" onclick="fillEditMemo('학교장 허가 교외체험학습',this)">학교장 허가 교외체험학습</div>
+        <div class="memo-quick-chip preset" onclick="fillEditMemo('독감',this)">독감</div>
+      </div>
+      <div class="memo-quick-chips" id="editCustomChips"></div>
       <textarea class="edit-memo-box" id="editMemoInput" placeholder="추가 메모를 입력하세요."></textarea>
     </div>
 
@@ -498,9 +508,10 @@ var pendingAction = null;
 var PERIOD_VALS   = ['조회','1교시','2교시','3교시','4교시','5교시','6교시','7교시','종례'];
 var SINGLE_GROUPS = {
   type:   ['결석','조퇴','지각','결과'],
-  reason: ['인정','미인정','질병','기타'],
-  detail: ['체험학습','독감','생리결석','운동부','경조사']
+  reason: ['인정','미인정','질병','기타']
 };
+var LS_WORDS = 'chulgyul_custom_words';
+var customWords = [];
 
 var editState = { id:null, dateStr:null, type:'', reason:'', detail:'', period:[] };
 
@@ -515,7 +526,44 @@ function nowTimeStr(){ var d=new Date(); return d.getFullYear()+'-'+pad(d.getMon
   calYear=new Date().getFullYear(); calMonth=new Date().getMonth();
   students=lsGet(LS_STUDENTS)||[];
   renderStudentGrid(); updateStudentCountBadge();
+  customWords=lsGet(LS_WORDS)||[];
+  renderCustomChips();
+  document.getElementById('customWordInput').addEventListener('keydown',function(e){ if(e.key==='Enter'){e.preventDefault();addCustomWord();} });
 })();
+
+/* 사용자 추가 단어 버튼 */
+function esc(s){ return String(s).replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;').replace(/'/g,'&#39;'); }
+function renderCustomChips(){
+  var a='', b='';
+  customWords.forEach(function(w,i){
+    var ew=esc(w);
+    a+='<div class="memo-quick-chip custom" data-w="'+ew+'" onclick="fillMemo(this.dataset.w,this)">'+ew+'<span class="cw-del" onclick="event.stopPropagation();askDeleteWord('+i+')">✕</span></div>';
+    b+='<div class="memo-quick-chip custom" data-w="'+ew+'" onclick="fillEditMemo(this.dataset.w,this)">'+ew+'</div>';
+  });
+  var c1=document.getElementById('customChips'), c2=document.getElementById('editCustomChips');
+  c1.innerHTML=a; c1.style.display=a?'flex':'none';
+  c2.innerHTML=b; c2.style.display=b?'flex':'none';
+}
+function addCustomWord(){
+  var inp=document.getElementById('customWordInput');
+  var w=(inp.value||'').trim();
+  if(!w){showToast('추가할 단어를 입력하세요','err');inp.focus();return;}
+  if(customWords.indexOf(w)>-1){showToast('이미 있는 단어예요','err');return;}
+  customWords.push(w); lsSet(LS_WORDS,customWords);
+  inp.value=''; inp.blur();
+  renderCustomChips();
+  showToast('✅ "'+w+'" 버튼 추가','ok');
+}
+function askDeleteWord(i){
+  var w=customWords[i]; if(w==null)return;
+  pendingAction={type:'deleteWord',word:w};
+  document.getElementById('modalTitle').textContent='버튼 삭제';
+  document.getElementById('modalMsg').textContent='"'+w+'" 버튼을 삭제하시겠습니까?';
+  document.getElementById('modalConfirmBtn').textContent='삭제';
+  document.getElementById('modalBg').style.display='flex';
+}
+/* 생리결석 판별: 예전 기록(상세=생리결석) + 새 기록(메모에 '생리통') */
+function isPeriodRec(r){ return r.detail==='생리결석' || (r.memo||'').indexOf('생리통')>-1; }
 
 function setToday(){ document.getElementById('recordDate').value=todayStr(); document.getElementById('todayBtn').classList.remove('hidden'); }
 function onDateChange(){
@@ -641,14 +689,15 @@ function doSave(){
   SINGLE_GROUPS.type.forEach(function(v){var e=document.getElementById('c-type-'+v);if(e&&e.className.indexOf('on-type')>-1)typeVal=v;});
   if(!typeVal){showToast('출결 유형을 선택하세요','err');return;}
   var reasonVal=''; SINGLE_GROUPS.reason.forEach(function(v){var e=document.getElementById('c-reason-'+v);if(e&&e.className.indexOf('on-reason')>-1)reasonVal=v;});
-  var detailVal=''; SINGLE_GROUPS.detail.forEach(function(v){var e=document.getElementById('c-detail-'+v);if(e&&e.className.indexOf('on-detail')>-1)detailVal=v;});
+  var detailVal='';
+  var memoVal=(document.getElementById('memoInput').value||'').trim();
   var periodArr=[]; PERIOD_VALS.forEach(function(v){var e=document.getElementById('c-period-'+v);if(e&&e.className.indexOf('on-period')>-1)periodArr.push(v);});
   var s=students[selIdx], savedIdx=selIdx, recordDate=document.getElementById('recordDate').value;
 
-  if(detailVal==='생리결석'){
+  if(memoVal.indexOf('생리통')>-1){
     var allRecs=lsGet(LS_RECORDS)||[], newDate=new Date(recordDate), prev=null, minGap=Infinity;
     allRecs.forEach(function(r){
-      if(r.studentName!==s.name||r.detail!=='생리결석')return;
+      if(r.studentName!==s.name||!isPeriodRec(r))return;
       var gap=Math.abs(newDate-new Date(r.date))/(1000*60*60*24);
       if(gap<30&&gap<minGap){minGap=gap;prev=r;}
     });
@@ -659,7 +708,7 @@ function doSave(){
       _saving=false; return;
     }
   }
-  var record={id:Date.now(),time:nowTimeStr(),date:recordDate,studentNum:s.num,studentName:s.name,type:typeVal,reason:reasonVal,detail:detailVal,period:periodArr.join(', '),memo:(document.getElementById('memoInput').value||'').trim()};
+  var record={id:Date.now(),time:nowTimeStr(),date:recordDate,studentNum:s.num,studentName:s.name,type:typeVal,reason:reasonVal,detail:detailVal,period:periodArr.join(', '),memo:memoVal};
   _saving=true;
   var records=lsGet(LS_RECORDS)||[]; records.push(record);
   var ok=lsSet(LS_RECORDS,records); _saving=false;
@@ -784,6 +833,12 @@ function askClearAllRecords(){
 function closeModal(){ pendingAction=null; document.getElementById('modalBg').style.display='none'; }
 function confirmAction(){
   if(!pendingAction){closeModal();return;}
+  if(pendingAction.type==='deleteWord'){
+    var w=pendingAction.word; closeModal();
+    customWords=customWords.filter(function(x){return x!==w;}); lsSet(LS_WORDS,customWords);
+    renderCustomChips(); showToast('"'+w+'" 버튼 삭제','');
+    return;
+  }
   if(pendingAction.type==='deleteRecord'){
     var id=pendingAction.id, ds=pendingAction.dateStr; closeModal();
     var recs=(lsGet(LS_RECORDS)||[]).filter(function(r){return r.id!==id;}); lsSet(LS_RECORDS,recs);
@@ -801,8 +856,7 @@ function confirmAction(){
 // 수정 모달
 var EDIT_SINGLE={
   type:  ['결석','조퇴','지각','결과'],
-  reason:['인정','미인정','질병','기타'],
-  detail:['체험학습','독감','생리결석','운동부','경조사']
+  reason:['인정','미인정','질병','기타']
 };
 
 function openEditModal(id, dateStr){
