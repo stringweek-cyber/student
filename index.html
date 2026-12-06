@@ -398,6 +398,9 @@ body { font-family: 'Noto Sans KR', sans-serif; background: #f0f4f8; color: #1e2
       <p>출결 데이터는 이 기기 브라우저에 저장됩니다.<br>브라우저 데이터 삭제 시 함께 지워질 수 있습니다.</p>
       <select id="exportMonth" style="width:100%;padding:12px;border:1.5px solid #e2e8f0;border-radius:10px;font-size:15px;font-family:'Noto Sans KR',sans-serif;margin-bottom:8px;background:#fff;color:#334155;"></select>
       <button class="data-btn" onclick="askExportPw()">선택한 달 CSV로 내보내기</button>
+      <button class="data-btn" onclick="document.getElementById('importFile').click()">내보낸 파일 불러오기 (복원)</button>
+      <input type="file" id="importFile" accept=".enc,.csv,.txt,text/csv,text/plain" style="display:none" onchange="onImportFile(this)">
+      <p style="margin-top:4px;font-size:13px;">다른 기기·브라우저에서 내보낸 파일(.enc 또는 .csv)을 불러오면 기록이 합쳐집니다. 이미 있는 기록은 건너뜁니다. 학생 명단은 위에서 따로 붙여넣어 주세요.</p>
     </div>
   </div>
 </div>
@@ -1046,6 +1049,91 @@ function openExportSheet(blob,fname,desc){
   if(canShare) document.getElementById('exShare').onclick=function(){
     navigator.share({files:[file],title:fname}).then(function(){showToast('✅ 공유 완료','ok');close();}).catch(function(e){ if(e&&e.name!=='AbortError') showToast('공유하지 못했어요. [다운로드]를 눌러 보세요','err'); });
   };
+}
+
+/* ===== 내보낸 파일 불러오기 (복원) ===== */
+async function decryptText(text,pw){
+  var b=atob(text.replace(/^NEISATT1\s*/,'').replace(/\s+/g,'')), raw=new Uint8Array(b.length);
+  for(var i=0;i<b.length;i++) raw[i]=b.charCodeAt(i);
+  var salt=raw.slice(0,16), iv=raw.slice(16,28), ct=raw.slice(28), enc=new TextEncoder();
+  var base=await crypto.subtle.importKey('raw',enc.encode(pw),'PBKDF2',false,['deriveKey']);
+  var key=await crypto.subtle.deriveKey({name:'PBKDF2',salt:salt,iterations:200000,hash:'SHA-256'},base,{name:'AES-GCM',length:256},false,['decrypt']);
+  return new TextDecoder().decode(await crypto.subtle.decrypt({name:'AES-GCM',iv:iv},key,ct));
+}
+function parseCSV(text){
+  text=text.replace(/^﻿/,'');
+  var rows=[], row=[], f='', q=false;
+  for(var i=0;i<text.length;i++){
+    var c=text[i];
+    if(q){
+      if(c==='"'){ if(text[i+1]==='"'){f+='"';i++;} else q=false; }
+      else f+=c;
+    } else if(c==='"') q=true;
+    else if(c===','){ row.push(f); f=''; }
+    else if(c==='\n'||c==='\r'){ if(c==='\r'&&text[i+1]==='\n')i++; row.push(f); rows.push(row); row=[]; f=''; }
+    else f+=c;
+  }
+  if(f!==''||row.length){ row.push(f); rows.push(row); }
+  return rows.filter(function(r){ return r.some(function(x){return x.trim()!=='';}); });
+}
+function onImportFile(input){
+  var file=input.files&&input.files[0]; input.value='';
+  if(!file) return;
+  var rd=new FileReader();
+  rd.onload=function(){
+    var text=String(rd.result||'');
+    if(/^\s*NEISATT1/.test(text)) askImportPw(text);
+    else applyImportCSV(text);
+  };
+  rd.onerror=function(){ showToast('파일을 읽지 못했어요','err'); };
+  rd.readAsText(file,'utf-8');
+}
+function askImportPw(encText){
+  var old=document.getElementById('importPwBg'); if(old) old.remove();
+  var bg=document.createElement('div'); bg.id='importPwBg'; bg.className='modal-bg'; bg.style.display='flex';
+  var inp='width:100%;box-sizing:border-box;padding:12px;border:1.5px solid #e2e8f0;border-radius:10px;font-size:16px;margin-top:8px;font-family:inherit;';
+  var btn='display:block;width:100%;padding:13px;border-radius:10px;font-size:15px;font-weight:700;margin-top:8px;font-family:inherit;cursor:pointer;';
+  bg.innerHTML='<div class="modal"><h3>🔒 파일 비밀번호</h3>'
+    +'<p style="margin:0;color:#64748b;font-size:13px;">내보낼 때 정한 비밀번호를 입력하세요</p>'
+    +'<input type="password" id="imPw" placeholder="비밀번호" autocomplete="off" style="'+inp+'">'
+    +'<button id="imGo" style="'+btn+'border:0;background:#2563eb;color:#fff;">불러오기</button>'
+    +'<button id="imCancel" style="'+btn+'border:0;background:#f1f5f9;color:#475569;">취소</button></div>';
+  document.body.appendChild(bg);
+  var p=document.getElementById('imPw'); setTimeout(function(){p.focus();},50);
+  document.getElementById('imCancel').onclick=function(){ bg.remove(); };
+  var go=async function(){
+    if(!(window.crypto&&crypto.subtle)){showToast('이 브라우저에서는 암호를 풀 수 없어요','err');return;}
+    var csv;
+    try{ csv=await decryptText(encText,p.value); }
+    catch(e){ showToast('비밀번호가 틀렸거나 파일이 손상됐어요','err'); p.value=''; p.focus(); return; }
+    bg.remove(); applyImportCSV(csv);
+  };
+  document.getElementById('imGo').onclick=go;
+  p.addEventListener('keydown',function(e){ if(e.key==='Enter') go(); });
+}
+function applyImportCSV(text){
+  var rows=parseCSV(text);
+  if(rows.length<2){showToast('불러올 기록이 없어요','err');return;}
+  var hd=rows[0].map(function(h){return h.trim();});
+  var col=function(n){ return hd.indexOf(n); };
+  var need=['날짜','학생이름','출결유형'];
+  for(var k=0;k<need.length;k++) if(col(need[k])<0){showToast('출결 관리에서 내보낸 파일이 아니에요','err');return;}
+  var get=function(r,n){ var i=col(n); return i<0?'':(r[i]||'').trim(); };
+  var records=lsGet(LS_RECORDS)||[];
+  var keyOf=function(r){ return [r.time,r.date,r.studentNum,r.studentName,r.type,r.period].join('|'); };
+  var have={}; records.forEach(function(r){ have[keyOf(r)]=true; });
+  var added=0, skipped=0, base=Date.now();
+  for(var i=1;i<rows.length;i++){
+    var r=rows[i];
+    var rec={id:base+i, time:get(r,'기록일시'), date:get(r,'날짜'), studentNum:get(r,'학생번호'), studentName:get(r,'학생이름'),
+      type:get(r,'출결유형'), reason:get(r,'출결사유'), detail:get(r,'출결상세'), period:get(r,'교시'), memo:get(r,'메모')};
+    if(!/^\d{4}-\d{2}-\d{2}$/.test(rec.date)||!rec.studentName){skipped++;continue;}
+    var key=keyOf(rec); if(have[key]){skipped++;continue;}
+    have[key]=true; records.push(rec); added++;
+  }
+  if(!lsSet(LS_RECORDS,records)){showToast('저장 공간이 부족합니다','err');return;}
+  fillExportMonths(); buildCalGrid(); if(selCalDate) renderRecDetail(selCalDate);
+  showToast('✅ '+added+'건 복원'+(skipped?' · 중복 '+skipped+'건 제외':''),'ok');
 }
 
 function showToast(msg,type){
