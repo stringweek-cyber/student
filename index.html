@@ -425,8 +425,8 @@ body { font-family: 'Noto Sans KR', sans-serif; background: #f0f4f8; color: #1e2
       <select id="exportMonth" style="width:100%;padding:12px;border:1.5px solid #e2e8f0;border-radius:10px;font-size:15px;font-family:'Noto Sans KR',sans-serif;margin-bottom:8px;background:#fff;color:#334155;"></select>
       <button class="data-btn" onclick="askExportPw()">선택한 달 CSV로 내보내기</button>
       <button class="data-btn" onclick="document.getElementById('importFile').click()">내보낸 파일 불러오기 (복원)</button>
-      <input type="file" id="importFile" accept=".enc,.csv,.txt,text/csv,text/plain" style="display:none" onchange="onImportFile(this)">
-      <p style="margin-top:4px;font-size:13px;">다른 기기·브라우저에서 내보낸 파일(.enc 또는 .csv)을 불러오면 기록이 합쳐집니다. 이미 있는 기록은 건너뜁니다. 학생 명단은 위에서 따로 붙여넣어 주세요.</p>
+      <input type="file" id="importFile" accept=".enc,.pdf,.csv,.txt,text/csv,text/plain,application/pdf" style="display:none" onchange="onImportFile(this)">
+      <p style="margin-top:4px;font-size:13px;">다른 기기·브라우저에서 내보낸 파일(.enc, .pdf, .csv)을 불러오면 기록이 합쳐집니다. 이미 있는 기록은 건너뜁니다. 학생 명단은 위에서 따로 붙여넣어 주세요.</p>
     </div>
     <div class="settings-section">
       <h3>나이스</h3>
@@ -440,7 +440,7 @@ body { font-family: 'Noto Sans KR', sans-serif; background: #f0f4f8; color: #1e2
 <div class="settings-overlay" id="neisOverlay" onclick="closeNeis()"></div>
 <div class="neis-panel" id="neisPanel">
   <div class="settings-hd">
-    <h2>나이스 자동 입력 <span style="font-size:12px;color:#94a3b8;">v16</span></h2>
+    <h2>나이스 자동 입력 <span style="font-size:12px;color:#94a3b8;">v17</span></h2>
     <button class="settings-close" onclick="closeNeis()" aria-label="닫기">✕</button>
   </div>
   <div class="settings-body">
@@ -469,7 +469,7 @@ body { font-family: 'Noto Sans KR', sans-serif; background: #f0f4f8; color: #1e2
     </div>
     <details id="nx-previewBox">
       <summary>파일 미리 확인 (선택)</summary>
-      <label id="nx-dropZone" class="nx-drop">출결 파일을 끌어다 놓거나 클릭<input type="file" id="nx-file" accept=".csv,.enc,.txt,text/csv"></label>
+      <label id="nx-dropZone" class="nx-drop">출결 파일을 끌어다 놓거나 클릭<input type="file" id="nx-file" accept=".csv,.enc,.pdf,.txt,text/csv"></label>
       <div class="nx-row">
         <input type="password" id="nx-pw" class="nx-field" placeholder="비밀번호" autocomplete="off">
         <select id="nx-month" class="nx-field"><option value="">전체</option></select>
@@ -1104,21 +1104,33 @@ async function exportCSV(pw){
   }
   var blob=new Blob([csv],{type:mime});
   var fname=(month==='all'?'출결기록_전체_'+todayStr():month+'-출결기록')+ext;
-  openExportSheet(blob,fname,(month==='all'?'전체 기간':parseInt(month.slice(5,7),10)+'월')+' '+records.length+'건'+(pw?' · 🔒 암호화':''));
+  openExportSheet(blob,fname,(month==='all'?'전체 기간':parseInt(month.slice(5,7),10)+'월')+' '+records.length+'건'+(pw?' · 🔒 암호화':''),pw?csv:'');
 }
-function openExportSheet(blob,fname,desc){
+/* 공유용 PDF: 안내 한 쪽짜리 진짜 PDF이고, 끝에 암호화된 자료를 붙여요 (카톡이 .txt/.csv를 파일이 아닌 글로 받기 때문) */
+function wrapPdf(encText){
+  var body='BT /F1 18 Tf 50 150 Td (Encrypted attendance file) Tj 0 -30 Td /F1 12 Tf (Do not edit. Open it in the attendance app.) Tj ET';
+  var objs=['<</Type/Catalog/Pages 2 0 R>>','<</Type/Pages/Kids[3 0 R]/Count 1>>',
+    '<</Type/Page/Parent 2 0 R/MediaBox[0 0 400 220]/Contents 4 0 R/Resources<</Font<</F1 5 0 R>>>>>>',
+    '<</Length '+body.length+'>>\nstream\n'+body+'\nendstream','<</Type/Font/Subtype/Type1/BaseFont/Helvetica>>'];
+  var out='%PDF-1.4\n%'+encText.replace(/\s+/,' ')+'\n', pos=[];
+  objs.forEach(function(o,i){ pos.push(out.length); out+=(i+1)+' 0 obj\n'+o+'\nendobj\n'; });
+  var x=out.length;
+  out+='xref\n0 6\n0000000000 65535 f \n'+pos.map(function(p){return String(p).padStart(10,'0')+' 00000 n \n';}).join('');
+  return out+'trailer\n<</Size 6/Root 1 0 R>>\nstartxref\n'+x+'\n%%EOF\n';
+}
+/* 공유용 PDF면 안에 든 암호 자료만 꺼내기 */
+function unwrapPdf(t){ var m=/^%PDF/.test(t)&&t.match(/NEISATT1 [A-Za-z0-9+\/=]+/); return m?m[0].replace(' ','\n'):t; }
+function openExportSheet(blob,fname,desc,encText){
   var bg=document.getElementById('exportSheetBg');
   if(bg) bg.remove();
   bg=document.createElement('div'); bg.id='exportSheetBg'; bg.className='modal-bg'; bg.style.display='flex';
   var url=URL.createObjectURL(blob);
-  var file=null; /* 공유용 이름: 브라우저가 .enc 공유를 막고, 카톡은 text/plain을 글로 받을 수 있어 .csv로 보냄 (내용은 그대로 암호화) */
-  var sname=fname.replace(/\.enc$/,'_암호.csv');
-  try{ file=new File([blob],sname,{type:'text/csv'}); }catch(e){}
+  var file=null; try{ if(encText) file=new File([wrapPdf(encText)],fname.replace(/\.enc$/,'_암호.pdf'),{type:'application/pdf'}); }catch(e){}
   var canShare=!!(file&&navigator.canShare&&navigator.canShare({files:[file]}));
   var btn='display:block;width:100%;padding:13px;border-radius:10px;font-size:15px;font-weight:700;margin-top:8px;text-align:center;text-decoration:none;font-family:inherit;cursor:pointer;';
   bg.innerHTML='<div class="modal"><h3>📁 파일 준비 완료</h3>'
     +'<p style="margin:0 0 4px;">'+fname+'</p><p style="margin:0 0 6px;color:#64748b;font-size:13px;">'+desc+'</p>'
-    +(canShare?'<button id="exShare" style="'+btn+'border:0;background:#2563eb;color:#fff;">공유하기 (카톡·메일·파일에 저장)</button>':'')
+    +(canShare?'<button id="exShare" style="'+btn+'border:0;background:#2563eb;color:#fff;">공유하기 (카톡·메일)</button>':'')
     +'<a id="exDown" href="'+url+'" download="'+fname+'" style="'+btn+'border:1.5px solid #2563eb;background:#fff;color:#2563eb;">다운로드</a>'
     +'<button id="exClose" style="'+btn+'border:0;background:#f1f5f9;color:#475569;">닫기</button></div>';
   document.body.appendChild(bg);
@@ -1126,7 +1138,7 @@ function openExportSheet(blob,fname,desc){
   document.getElementById('exClose').onclick=close;
   document.getElementById('exDown').onclick=function(){ setTimeout(function(){showToast('다운로드를 시작했어요. 안 보이면 [공유하기]를 써 보세요','ok');},300); };
   if(canShare) document.getElementById('exShare').onclick=function(){
-    /* 제목(title)을 같이 보내면 카톡이 파일 대신 제목만 보낼 수 있어서 파일만 보냄 */
+    /* 제목(title)을 같이 보내면 카톡이 제목만 보낼 수 있어서 파일만 보냄 */
     navigator.share({files:[file]}).then(function(){showToast('파일이 잘 갔는지 확인해 주세요','ok');}).catch(function(e){ if(e&&e.name!=='AbortError') showToast('공유하지 못했어요. [다운로드]를 눌러 보세요','err'); });
   };
 }
@@ -1161,7 +1173,7 @@ function onImportFile(input){
   if(!file) return;
   var rd=new FileReader();
   rd.onload=function(){
-    var text=String(rd.result||'');
+    var text=unwrapPdf(String(rd.result||''));
     if(/^\s*NEISATT1/.test(text)) askImportPw(text);
     else applyImportCSV(text);
   };
@@ -1246,7 +1258,7 @@ function showToast(msg,type){
 async function RUNNER(CORE) {
   const K = CORE();
   let DATA = [], TEXT = '', pickM = null;
-  const VER = 'v16';
+  const VER = 'v17';
   const PANEL_ID = 'neisAttHelperPanel';
   const old = document.getElementById(PANEL_ID); 
   if (old) { // 즐겨찾기를 다시 누르면 새로 만들지 않고 접기/펼치기만 해요 (진행 중인 작업 보호)
@@ -1360,7 +1372,7 @@ async function RUNNER(CORE) {
   const info = h('div', 'padding:8px 12px;border-bottom:1px solid #e3e6ee;background:#f6f8fc');
   body.appendChild(info);
   const ld = h('div', 'display:flex;flex-wrap:wrap;gap:6px;align-items:center;padding:8px 12px;border-bottom:1px solid #e3e6ee');
-  const fileIn = h('input'); fileIn.type = 'file'; fileIn.accept = '.csv,.enc,.txt'; fileIn.style.display = 'none';
+  const fileIn = h('input'); fileIn.type = 'file'; fileIn.accept = '.csv,.enc,.pdf,.txt'; fileIn.style.display = 'none';
   const fileBtn = h('button', 'border:1px solid #2f6bff;background:#2f6bff;color:#fff;border-radius:6px;padding:4px 10px;cursor:pointer', '📂 파일 열기');
   const pwIn = h('input', 'width:110px;border:1px solid #c9d2e3;border-radius:6px;padding:4px 6px'); pwIn.type = 'password'; pwIn.placeholder = '비밀번호'; pwIn.autocomplete = 'off';
   const mSel = h('select', 'border:1px solid #c9d2e3;border-radius:6px;padding:3px');
@@ -1825,6 +1837,8 @@ function joinReason(d, m) {
 }
 function readFileText(buf) {
   let t = new TextDecoder('utf-8').decode(buf);
+  const m = t.startsWith('%PDF') && t.match(/NEISATT1 [A-Za-z0-9+\/=]+/); // 카톡 공유용 PDF면 안의 암호 자료만 꺼내기
+  if (m) return m[0].replace(' ', '\n');
   if (!t.startsWith('NEISATT1') && t.includes('�')) { try { t = new TextDecoder('euc-kr').decode(buf); } catch (_) {} }
   return t.replace(/^/, '');
 }
