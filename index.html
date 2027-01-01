@@ -1111,8 +1111,9 @@ function openExportSheet(blob,fname,desc){
   if(bg) bg.remove();
   bg=document.createElement('div'); bg.id='exportSheetBg'; bg.className='modal-bg'; bg.style.display='flex';
   var url=URL.createObjectURL(blob);
-  var file=null; var sname=fname.replace(/\.enc$/,'_암호.txt'); /* 크롬은 .enc 파일 공유를 막아서 공유할 때만 .txt 이름으로 (내용은 그대로 암호화) */
-  try{ file=new File([blob],sname,{type:sname.slice(-4)==='.txt'?'text/plain':'text/csv'}); }catch(e){}
+  var file=null; /* 공유용 이름: 브라우저가 .enc 공유를 막고, 카톡은 text/plain을 글로 받을 수 있어 .csv로 보냄 (내용은 그대로 암호화) */
+  var sname=fname.replace(/\.enc$/,'_암호.csv');
+  try{ file=new File([blob],sname,{type:'text/csv'}); }catch(e){}
   var canShare=!!(file&&navigator.canShare&&navigator.canShare({files:[file]}));
   var btn='display:block;width:100%;padding:13px;border-radius:10px;font-size:15px;font-weight:700;margin-top:8px;text-align:center;text-decoration:none;font-family:inherit;cursor:pointer;';
   bg.innerHTML='<div class="modal"><h3>📁 파일 준비 완료</h3>'
@@ -1125,7 +1126,8 @@ function openExportSheet(blob,fname,desc){
   document.getElementById('exClose').onclick=close;
   document.getElementById('exDown').onclick=function(){ setTimeout(function(){showToast('다운로드를 시작했어요. 안 보이면 [공유하기]를 써 보세요','ok');},300); };
   if(canShare) document.getElementById('exShare').onclick=function(){
-    navigator.share({files:[file],title:sname}).then(function(){showToast('✅ 공유 완료','ok');close();}).catch(function(e){ if(e&&e.name!=='AbortError') showToast('공유하지 못했어요. [다운로드]를 눌러 보세요','err'); });
+    /* 제목(title)을 같이 보내면 카톡이 파일 대신 제목만 보낼 수 있어서 파일만 보냄 */
+    navigator.share({files:[file]}).then(function(){showToast('파일이 잘 갔는지 확인해 주세요','ok');}).catch(function(e){ if(e&&e.name!=='AbortError') showToast('공유하지 못했어요. [다운로드]를 눌러 보세요','err'); });
   };
 }
 
