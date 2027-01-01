@@ -171,6 +171,7 @@ body { font-family: 'Noto Sans KR', sans-serif; background: #f0f4f8; color: #1e2
 .student-count-badge { display: inline-flex; align-items: center; gap: 4px; background: #ecfdf5; border: 1px solid #a7f3d0; border-radius: 20px; padding: 4px 10px; font-size: 12px; font-weight: 700; color: #10b981; margin-top: 8px; }
 .data-btn { width: 100%; padding: 13px; border: 1.5px solid #e2e8f0; border-radius: 10px; background: #f8fafc; font-size: 15px; font-weight: 600; color: #475569; cursor: pointer; font-family: 'Noto Sans KR', sans-serif; margin-bottom: 8px; text-align: left; }
 .data-btn:active { background: #eff6ff; }
+.data-btn-main, .data-btn-main:active { background: #3b82f6; border-color: #3b82f6; color: #fff; }
 
 /* 확인 모달 */
 .modal-bg { position: fixed; inset: 0; background: rgba(0,0,0,.4); z-index: 300; display: flex; align-items: center; justify-content: center; }
@@ -423,10 +424,9 @@ body { font-family: 'Noto Sans KR', sans-serif; background: #f0f4f8; color: #1e2
       <h3>💾 데이터 관리</h3>
       <p>출결 데이터는 이 기기 브라우저에 저장됩니다.<br>브라우저 데이터 삭제 시 함께 지워질 수 있습니다.</p>
       <select id="exportMonth" style="width:100%;padding:12px;border:1.5px solid #e2e8f0;border-radius:10px;font-size:15px;font-family:'Noto Sans KR',sans-serif;margin-bottom:8px;background:#fff;color:#334155;"></select>
-      <button class="data-btn" onclick="askExportPw()">선택한 기간 내보내기 (암호 파일)</button>
-      <button class="data-btn" onclick="document.getElementById('importFile').click()">내보낸 파일 불러오기 (복원)</button>
+      <button class="data-btn data-btn-main" onclick="askExportPw()">파일 내보내기(PDF)</button>
+      <button class="data-btn" onclick="document.getElementById('importFile').click()">복원하기</button>
       <input type="file" id="importFile" accept=".enc,.pdf,.csv,.txt,text/csv,text/plain,application/pdf" style="display:none" onchange="onImportFile(this)">
-      <p style="margin-top:4px;font-size:13px;">다른 기기·브라우저에서 내보낸 파일(.enc, .pdf, .csv)을 불러오면 기록이 합쳐집니다. 이미 있는 기록은 건너뜁니다. 학생 명단은 위에서 따로 붙여넣어 주세요.</p>
     </div>
     <div class="settings-section">
       <h3>나이스</h3>
@@ -1124,8 +1124,10 @@ function openExportSheet(blob,fname,desc,encText){
   var bg=document.getElementById('exportSheetBg');
   if(bg) bg.remove();
   bg=document.createElement('div'); bg.id='exportSheetBg'; bg.className='modal-bg'; bg.style.display='flex';
+  /* 공유와 다운로드 모두 같은 PDF로 */
+  if(encText){ fname=fname.replace(/\.enc$/,'_암호.pdf'); blob=new Blob([wrapPdf(encText)],{type:'application/pdf'}); }
   var url=URL.createObjectURL(blob);
-  var file=null; try{ if(encText) file=new File([wrapPdf(encText)],fname.replace(/\.enc$/,'_암호.pdf'),{type:'application/pdf'}); }catch(e){}
+  var file=null; try{ file=new File([blob],fname,{type:blob.type}); }catch(e){}
   var canShare=!!(file&&navigator.canShare&&navigator.canShare({files:[file]}));
   var btn='display:block;width:100%;padding:13px;border-radius:10px;font-size:15px;font-weight:700;margin-top:8px;text-align:center;text-decoration:none;font-family:inherit;cursor:pointer;';
   bg.innerHTML='<div class="modal"><h3>📁 파일 준비 완료</h3>'
