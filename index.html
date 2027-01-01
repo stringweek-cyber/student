@@ -233,6 +233,32 @@ body { font-family: 'Noto Sans KR', sans-serif; background: #f0f4f8; color: #1e2
 .toast.show { opacity: 1; transform: translateX(-50%) translateY(0); }
 .toast.ok  { background: #10b981; }
 .toast.err { background: #ef4444; }
+
+/* ===== 나이스 자동 입력: 오른쪽에서 열리는 패널 ===== */
+.neis-edge { display: none; position: fixed; right: 0; top: 50%; transform: translateY(-50%); z-index: 98; width: 24px; padding: 12px 0; border: 1px solid #e2e8f0; border-right: 0; border-radius: 8px 0 0 8px; background: #fff; color: #94a3b8; font: 600 12px/1.25 'Noto Sans KR', sans-serif; cursor: pointer; }
+.neis-edge:hover { color: #3b82f6; border-color: #93c5fd; }
+@media (min-width: 700px) { .neis-edge { display: block; } .wrap { padding: 12px 34px; } }
+.neis-panel { position: fixed; top: 0; right: 0; width: min(440px,100vw); height: 100vh; height: 100dvh; background: #fff; z-index: 201; transform: translateX(105%); visibility: hidden; transition: transform .28s cubic-bezier(.4,0,.2,1), visibility .28s; display: flex; flex-direction: column; box-shadow: -4px 0 24px rgba(0,0,0,.12); }
+.neis-panel.show { transform: none; visibility: visible; }
+.neis-panel h3 { font-size: 15px; font-weight: 700; color: #1e293b; margin-bottom: 8px; }
+.neis-panel p, .neis-panel li { font-size: 14px; color: #475569; line-height: 1.65; }
+.neis-panel ol { padding-left: 20px; }
+.neis-panel summary { font-size: 14px; color: #64748b; cursor: pointer; padding: 6px 0; }
+.nx-sec { padding-bottom: 18px; margin-bottom: 18px; border-bottom: 1px solid #f1f5f9; }
+.nx-bm { display: inline-block; padding: 11px 16px; border-radius: 10px; background: #3b82f6; color: #fff; font-size: 15px; font-weight: 700; text-decoration: none; cursor: grab; margin-bottom: 8px; }
+.nx-btn { padding: 8px 12px; border: 1.5px solid #e2e8f0; border-radius: 10px; background: #f8fafc; font: 600 14px 'Noto Sans KR', sans-serif; color: #475569; cursor: pointer; }
+.nx-row { display: flex; flex-wrap: wrap; gap: 8px; margin: 10px 0; }
+.nx-field { border: 1.5px solid #e2e8f0; border-radius: 10px; padding: 8px 10px; font-size: 16px; font-family: inherit; background: #fff; color: #1e293b; width: 130px; }
+.nx-drop { position: relative; display: block; margin-top: 8px; border: 2px dashed #cbd5e1; border-radius: 12px; padding: 20px 12px; text-align: center; color: #64748b; font-size: 14px; cursor: pointer; }
+.nx-drop.over { border-color: #3b82f6; background: #eff6ff; color: #3b82f6; }
+.nx-drop input { position: absolute; inset: 0; width: 100%; opacity: 0; cursor: pointer; }
+.nx-code { width: 100%; height: 90px; margin-top: 8px; font: 12px monospace; }
+.neis-panel .pill { display: inline-block; border-radius: 99px; padding: 3px 10px; margin: 0 6px 8px 0; font-size: 13px; background: #eff6ff; }
+.neis-panel .pill.ok { background: #ecfdf5; color: #047857; } .neis-panel .pill.err { background: #fef2f2; color: #dc2626; }
+.neis-panel .tblwrap { overflow: auto; max-height: 360px; border: 1px solid #e2e8f0; border-radius: 10px; }
+.neis-panel table { width: 100%; border-collapse: collapse; font-size: 13px; }
+.neis-panel th, .neis-panel td { border-bottom: 1px solid #f1f5f9; padding: 7px 6px; text-align: left; vertical-align: top; word-break: keep-all; }
+.neis-panel tr.bad td { color: #dc2626; }
 </style>
 </head>
 <body>
@@ -402,6 +428,57 @@ body { font-family: 'Noto Sans KR', sans-serif; background: #f0f4f8; color: #1e2
       <input type="file" id="importFile" accept=".enc,.csv,.txt,text/csv,text/plain" style="display:none" onchange="onImportFile(this)">
       <p style="margin-top:4px;font-size:13px;">다른 기기·브라우저에서 내보낸 파일(.enc 또는 .csv)을 불러오면 기록이 합쳐집니다. 이미 있는 기록은 건너뜁니다. 학생 명단은 위에서 따로 붙여넣어 주세요.</p>
     </div>
+    <div class="settings-section">
+      <h3>나이스</h3>
+      <button class="data-btn" onclick="openNeis()">나이스 자동 입력 (PC용)</button>
+    </div>
+  </div>
+</div>
+
+<!-- 나이스 자동 입력 -->
+<button class="neis-edge" onclick="openNeis()" title="나이스 자동 입력">나<br>이<br>스</button>
+<div class="settings-overlay" id="neisOverlay" onclick="closeNeis()"></div>
+<div class="neis-panel" id="neisPanel">
+  <div class="settings-hd">
+    <h2>나이스 자동 입력 <span style="font-size:12px;color:#94a3b8;">v16</span></h2>
+    <button class="settings-close" onclick="closeNeis()" aria-label="닫기">✕</button>
+  </div>
+  <div class="settings-body">
+    <div class="nx-sec">
+      <h3>처음 한 번만: 즐겨찾기 추가 (PC)</h3>
+      <a id="nx-bm" class="nx-bm" href="#">출결</a>
+      <p>위 파란 버튼을 브라우저 위쪽 <b>즐겨찾기 막대</b>로 끌어다 놓으세요. 예전 <b>📋 나이스 출결입력</b> 즐겨찾기는 지워 주세요.</p>
+      <details>
+        <summary>끌어다 놓기가 안 될 때</summary>
+        <ol>
+          <li><b>Ctrl+Shift+B</b>로 즐겨찾기 막대를 켜고 다시 끌어 보세요.</li>
+          <li><button id="nx-copyBm" class="nx-btn">즐겨찾기 주소 복사</button> → 즐겨찾기 막대 우클릭 → 즐겨찾기 추가 → URL에 붙여넣기</li>
+          <li>그래도 안 되면 <button id="nx-copy" class="nx-btn">코드 복사</button> → 나이스에서 F12 → 콘솔에 붙여넣기</li>
+        </ol>
+        <textarea id="nx-codeOut" class="nx-code" readonly style="display:none"></textarea>
+      </details>
+    </div>
+    <div class="nx-sec">
+      <h3>쓸 때마다</h3>
+      <ol>
+        <li><button class="nx-btn" onclick="neisGoExport()">출결 파일 내보내기</button></li>
+        <li>나이스 <b>일일출결관리(담임용)</b> 화면에서 즐겨찾기 <b>출결</b>을 눌러요. 오른쪽에 패널이 열려요.</li>
+        <li>패널에 파일을 놓고 비밀번호를 입력한 뒤 <b>[▶ 전체 자동 실행]</b>을 눌러요.</li>
+        <li><b>[접기]</b>를 누르면 작은 탭만 남고, 입력은 계속돼요.</li>
+      </ol>
+    </div>
+    <details id="nx-previewBox">
+      <summary>파일 미리 확인 (선택)</summary>
+      <label id="nx-dropZone" class="nx-drop">출결 파일을 끌어다 놓거나 클릭<input type="file" id="nx-file" accept=".csv,.enc,.txt,text/csv"></label>
+      <div class="nx-row">
+        <input type="password" id="nx-pw" class="nx-field" placeholder="비밀번호" autocomplete="off">
+        <select id="nx-month" class="nx-field"><option value="">전체</option></select>
+        <button id="nx-clearBtn" class="nx-btn">지우기</button>
+        <input type="hidden" id="nx-year">
+      </div>
+      <div id="nx-summary"></div>
+      <div class="tblwrap"><table id="nx-tbl"><thead><tr><th>날짜</th><th>번호</th><th>구분</th><th>칸</th><th>사유</th><th>상태</th></tr></thead><tbody></tbody></table></div>
+    </details>
   </div>
 </div>
 
@@ -1061,7 +1138,7 @@ async function decryptText(text,pw){
   return new TextDecoder().decode(await crypto.subtle.decrypt({name:'AES-GCM',iv:iv},key,ct));
 }
 function parseCSV(text){
-  text=text.replace(/^﻿/,'');
+  text=text.replace(/^/,'');
   var rows=[], row=[], f='', q=false;
   for(var i=0;i<text.length;i++){
     var c=text[i];
@@ -1152,11 +1229,751 @@ function showToast(msg,type){
     if(!drag)return;drag=false;
     var dx=e.changedTouches[0].clientX-sx,dy=e.changedTouches[0].clientY-sy;
     if(Math.abs(dx)<50||Math.abs(dy)>Math.abs(dx))return;
-    if(document.getElementById('editModalBg').classList.contains('show'))return;
+    if(document.getElementById('editModalBg').classList.contains('show')||document.getElementById('neisPanel').classList.contains('show')||document.getElementById('settingsPanel').classList.contains('show'))return;
     var cur=tabs.indexOf(document.querySelector('.tab.on')?document.querySelector('.tab.on').id.replace('tab-',''):'input');
     if(dx<0&&cur<tabs.length-1)goTab(tabs[cur+1]);
     if(dx>0&&cur>0)goTab(tabs[cur-1]);
   },{passive:true});
+})();
+
+/* ############### 나이스 자동 입력 (출결앱과 이름이 겹치지 않게 따로 묶음) ############### */
+(function(){
+
+/* ===================== 나이스 화면에서 실행되는 코드 ===================== */
+async function RUNNER(CORE) {
+  const K = CORE();
+  let DATA = [], TEXT = '', pickM = null;
+  const VER = 'v16';
+  const PANEL_ID = 'neisAttHelperPanel';
+  const old = document.getElementById(PANEL_ID); 
+  if (old) { // 즐겨찾기를 다시 누르면 새로 만들지 않고 접기/펼치기만 해요 (진행 중인 작업 보호)
+    if (old.__neis && old.__neis.ver === VER) { old.__neis.toggle(); return; }
+    old.remove();
+  }
+  const sleep = ms => new Promise(r => setTimeout(r, ms));
+  const ATT_COLS = ['chulgyulGb','jo','gyo1','gyo2','gyo3','gyo4','gyo5','gyo6','gyo7','gyo8','gyo9','gyo10','jong'];
+  const COL_NM = c => c === 'chulgyulGb' ? '마감' : c === 'jo' ? '조회' : c === 'jong' ? '종례' : c.replace('gyo','') + '교시';
+  const fmt = y => y ? y.slice(0,4) + '.' + y.slice(4,6) + '.' + y.slice(6,8) : '?';
+  const WD = ['일','월','화','수','목','금','토'];
+  let P;
+  try { P = cpr.core.Platform.INSTANCE; } catch (e) { alert('나이스 일일출결관리 화면에서 실행해 주세요.'); return; }
+
+  const findApp = re => P.getAllRunningAppInstances().filter(a => a.app && re.test(a.app.id)).pop();
+  const ctx = () => {
+    const app = findApp(/mis_srgaa02_m02$/);
+    if (!app) throw new Error('일일출결관리(담임용) 화면을 먼저 열어 주세요.');
+    const dtiApp = findApp(/udcSwcDti$/);
+    return {
+      app, g: app.lookup('grdMain'), ds: app.lookup('dsListDdAtte'),
+      cmb: app.lookup('cmbAtteScCd'), slot: app.lookup('atteRmkCnSlot'),
+      btnSearch: app.lookup('btnSearch'), btnSave: app.lookup('btnSave'), clear: app.lookup('rdbClear'),
+      subSave: app.lookup('subInsertDdAtte'), subList: app.lookup('subListDdAtte'), ins: app.lookup('dsListInsertDelete'),
+      dm: app.lookup('dmSearch'), dti: dtiApp ? dtiApp.lookup('dtiAtteYmd') : null
+    };
+  };
+  const dom = c => c && (document.getElementById('uuid-' + c.uuid) || document.getElementById(c.uuid));
+  const put = (c, v) => { try { if (typeof c.putValue === 'function') c.putValue(v); else c.value = v; } catch (e) { c.value = v; } };
+  /* 사람이 타이핑하는 것처럼 입력칸에 글자 넣기 */
+  const typeText = (root, text) => {
+    const inp = root && (root.matches && root.matches('input,textarea') ? root : root.querySelector('input,textarea'));
+    if (!inp || inp.disabled || inp.readOnly) return false;
+    inp.focus();
+    inp.dispatchEvent(new FocusEvent('focusin', { bubbles: true }));
+    const setter = Object.getOwnPropertyDescriptor(Object.getPrototypeOf(inp), 'value').set;
+    setter.call(inp, text);
+    inp.dispatchEvent(new InputEvent('input', { bubbles: true, data: text, inputType: 'insertText' }));
+    inp.dispatchEvent(new Event('change', { bubbles: true }));
+    const k = { key: 'Enter', code: 'Enter', keyCode: 13, which: 13, bubbles: true };
+    inp.dispatchEvent(new KeyboardEvent('keydown', k)); inp.dispatchEvent(new KeyboardEvent('keyup', k));
+    inp.blur();
+    inp.dispatchEvent(new FocusEvent('focusout', { bubbles: true }));
+    return true;
+  };
+  const fire = el => {
+    el.scrollIntoView({ block: 'center', inline: 'nearest' });
+    const r = el.getBoundingClientRect();
+    const x = r.left + r.width / 2, y = r.top + r.height / 2;
+    let t = document.elementFromPoint(x, y);
+    if (!t || !el.contains(t)) t = el;
+    const o = { bubbles: true, cancelable: true, view: window, clientX: x, clientY: y, button: 0, buttons: 1 };
+    const PE = window.PointerEvent || MouseEvent;
+    const pe = { pointerId: 1, isPrimary: true, pointerType: 'mouse' };
+    t.dispatchEvent(new PE('pointerdown', Object.assign({}, o, pe)));
+    t.dispatchEvent(new MouseEvent('mousedown', o));
+    t.dispatchEvent(new PE('pointerup', Object.assign({}, o, pe, { buttons: 0 })));
+    t.dispatchEvent(new MouseEvent('mouseup', Object.assign({}, o, { buttons: 0 })));
+    t.dispatchEvent(new MouseEvent('click', Object.assign({}, o, { buttons: 0 })));
+  };
+  const clickBtn = c => { const el = dom(c); if (el) fire(el); else c.click(); };
+  const cellIdx = (g, col) => { const d = g.detail; for (let i = 0; i < d.cellCount; i++) { const c = d.getColumn(i); if (c && c.columnName === col) return i; } return -1; };
+  const normNo = s => String(s == null ? '' : s).trim().replace(/^0+(?=\d)/, '');
+  const rowOf = (ds, no) => { for (let i = 0; i < ds.getRowCount(); i++) if (normNo(ds.getValue(i, 'clsNo')) === String(no)) return i; return -1; };
+  const isHdr = e => /header/i.test((e.getAttribute('role') || '') + (e.getAttribute('data-role') || ''));
+  const NO_SEL = '[data-target="clsNo"],[data-cellindex="0"]';
+  const findCell = (c, no, col, row) => {
+    const root = dom(c.g); if (!root) return null;
+    const ci = cellIdx(c.g, col);
+    const sel = '[data-target="' + col + '"]' + (ci >= 0 ? ',[data-cellindex="' + ci + '"]' : '');
+    const look = () => {
+      const nums = [...root.querySelectorAll(NO_SEL)].filter(e => !isHdr(e) && normNo(e.textContent) === String(no));
+      for (const n of nums) {
+        let p = n.parentElement;
+        for (let i = 0; i < 6 && p && p !== root; i++, p = p.parentElement) {
+          const many = [...p.querySelectorAll(NO_SEL)].filter(e => !isHdr(e)).length;
+          if (many > 1) break; // 한 학생 줄을 벗어나면 중단
+          const t = [...p.querySelectorAll(sel)].find(e => !isHdr(e));
+          if (t) return t;
+        }
+      }
+      return null;
+    };
+    let el = look();
+    if (!el) { try { c.g.focusCell(row, ci); } catch (e) {} el = look(); }
+    return el;
+  };
+  const snap = ds => { const a = []; for (let i = 0; i < ds.getRowCount(); i++) a.push(ATT_COLS.map(k => ds.getValue(i, k) || '').join('|')); return a; };
+
+  /* ---------- 패널 ---------- */
+  const h = (tag, css, text) => { const e = document.createElement(tag); if (css) e.style.cssText = css; if (text != null) e.textContent = text; return e; };
+  const panel = h('div', 'position:fixed;right:0;top:50%;transform:translateY(-50%);display:flex;align-items:center;z-index:2147483647;font:13px/1.5 "Malgun Gothic",sans-serif;color:#1d2433');
+  panel.id = PANEL_ID;
+  const tab = h('button', 'width:30px;height:64px;padding:0;border:1px solid #c9d2e3;border-right:0;border-radius:8px 0 0 8px;background:#f6f8fc;color:#667085;font:700 11px/1.3 "Malgun Gothic",sans-serif;cursor:pointer;flex-shrink:0', '출결');
+  tab.title = '출결 입력 접기/펼치기';
+  const box = h('div', 'position:relative;width:340px;max-width:calc(100vw - 40px);max-height:90vh;display:flex;flex-direction:column;background:#fff;border:1px solid #c9d2e3;border-right:0;border-radius:12px 0 0 12px;box-shadow:-6px 0 24px rgba(0,0,0,.18);overflow:hidden');
+  panel.append(tab, box);
+  const head = h('div', 'display:flex;align-items:center;gap:10px;padding:8px 12px;background:#f6f8fc;border-bottom:1px solid #e3e6ee');
+  head.appendChild(h('b', 'flex:1', '출결 입력 ' + VER));
+  const minBtn = h('button', 'background:none;border:0;color:#667085;font-size:13px;cursor:pointer', '접기 ›');
+  const xBtn = h('button', 'background:none;border:0;color:#667085;font-size:16px;cursor:pointer', '×');
+  xBtn.title = '닫기';
+  head.append(minBtn, xBtn); box.appendChild(head);
+  const isOpen = () => box.style.display !== 'none';
+  const setOpen = on => { box.style.display = on ? 'flex' : 'none'; };
+  const toggle = () => setOpen(!isOpen());
+  const setTab = (t, color) => { tab.textContent = t; tab.style.color = color || '#667085'; };
+  panel.__neis = { ver: VER, toggle };
+  tab.onclick = toggle; minBtn.onclick = () => setOpen(false);
+  const body = h('div', 'display:flex;flex-direction:column;min-height:0;flex:1');
+  const info = h('div', 'padding:8px 12px;border-bottom:1px solid #e3e6ee;background:#f6f8fc');
+  body.appendChild(info);
+  const ld = h('div', 'display:flex;flex-wrap:wrap;gap:6px;align-items:center;padding:8px 12px;border-bottom:1px solid #e3e6ee');
+  const fileIn = h('input'); fileIn.type = 'file'; fileIn.accept = '.csv,.enc,.txt'; fileIn.style.display = 'none';
+  const fileBtn = h('button', 'border:1px solid #2f6bff;background:#2f6bff;color:#fff;border-radius:6px;padding:4px 10px;cursor:pointer', '📂 파일 열기');
+  const pwIn = h('input', 'width:110px;border:1px solid #c9d2e3;border-radius:6px;padding:4px 6px'); pwIn.type = 'password'; pwIn.placeholder = '비밀번호'; pwIn.autocomplete = 'off';
+  const mSel = h('select', 'border:1px solid #c9d2e3;border-radius:6px;padding:3px');
+  const wipeBtn = h('button', 'border:1px solid #c9d2e3;background:#fff;border-radius:6px;padding:4px 8px;cursor:pointer', '지우기');
+  ld.append(fileIn, fileBtn, pwIn, mSel, wipeBtn); body.appendChild(ld);
+  const opt = h('label', 'display:flex;gap:6px;align-items:center;padding:6px 12px;border-bottom:1px solid #e3e6ee');
+  const autoDate = h('input'); autoDate.type = 'checkbox'; autoDate.checked = true;
+  opt.append(autoDate, h('span', '', '날짜 자동 이동'));
+  body.appendChild(opt);
+  const opt2 = h('label', 'display:flex;gap:6px;align-items:center;padding:6px 12px;border-bottom:1px solid #e3e6ee');
+  const autoSave = h('input'); autoSave.type = 'checkbox'; autoSave.checked = true;
+  opt2.append(autoSave, h('span', '', '자동 저장'));
+  body.appendChild(opt2);
+  const bar = h('div', 'display:flex;gap:6px;padding:8px 12px;border-bottom:1px solid #e3e6ee');
+  const allBtn = h('button', 'flex:1;border:0;background:#12a150;color:#fff;border-radius:6px;padding:6px;cursor:pointer;font-weight:700', '▶ 전체 자동 실행');
+  const stopBtn = h('button', 'border:1px solid #d92d20;background:#fff;color:#d92d20;border-radius:6px;padding:6px 10px;cursor:pointer', '■ 중지');
+  bar.append(allBtn, stopBtn); body.appendChild(bar);
+  const list = h('div', 'overflow:auto;max-height:22vh;border-bottom:1px solid #e3e6ee');
+  body.appendChild(list);
+  const logBox = h('div', 'overflow:auto;flex:1;min-height:160px;max-height:40vh;padding:8px 12px;font-size:12px;background:#fbfcfe');
+  body.appendChild(logBox);
+  body.appendChild(h('div', 'padding:8px 12px;font-size:12px;color:#b25e00;background:#fff7e8', '출결마감은 직접 해 주세요.'));
+  box.appendChild(body);
+  document.body.appendChild(panel);
+  xBtn.onclick = () => { if (busy) { log('입력 중에는 닫을 수 없어요. [■ 중지]를 먼저 누르거나 [접기]를 쓰세요.', 'warn'); return; } stopReq = true; DATA = []; TEXT = ''; PENDING = ''; try { window.removeEventListener('dragover', blockOver, true); window.removeEventListener('drop', blockDrop, true); } catch (e) {} panel.remove(); };
+
+  const log = (msg, kind) => { const d = h('div', 'color:' + (kind === 'err' ? '#d92d20' : kind === 'ok' ? '#12a150' : kind === 'warn' ? '#b25e00' : '#333'), msg); logBox.appendChild(d); logBox.scrollTop = logBox.scrollHeight; };
+  const refreshInfo = () => {
+    try { const c = ctx(); const grd = c.dm.getValue('grd'), cls = c.dm.getValue('clsCd');
+      info.textContent = '현재 화면: ' + (grd || '?') + '학년 ' + (cls || '?') + '반 · ' + fmt(c.dti ? c.dti.value : '') + ' · 자료 ' + DATA.length + '일';
+    } catch (e) { info.textContent = e.message; }
+  };
+
+  let busy = false;
+  let rows = [];
+  function renderList() {
+    list.innerHTML = ''; rows = [];
+    DATA.forEach((day, i) => {
+      const d = new Date(+day.ymd.slice(0,4), +day.ymd.slice(4,6) - 1, +day.ymd.slice(6,8));
+      const r = h('div', 'display:flex;align-items:center;gap:8px;padding:6px 12px;border-bottom:1px solid #f0f2f7');
+      r.appendChild(h('span', 'width:92px', day.ymd.slice(4,6) + '/' + day.ymd.slice(6,8) + ' (' + WD[d.getDay()] + ')'));
+      r.appendChild(h('span', 'flex:1;color:#667085', day.items.length + '명'));
+      const st = h('span', 'font-size:12px;color:#667085', '대기');
+      const b = h('button', 'border:1px solid #2f6bff;background:#2f6bff;color:#fff;border-radius:6px;padding:3px 10px;cursor:pointer', '입력');
+      r.append(st, b); list.appendChild(r);
+      rows.push({ st, b, done: false });
+      b.onclick = () => run(i);
+    });
+    
+    allBtn.disabled = !DATA.length;
+  }
+  function loadText() {
+    const r = K.buildData(TEXT, new Date().getFullYear(), pickM);
+    pickM = r.pickM;
+    mSel.innerHTML = '<option value="">전체</option>' + r.months.map(m => '<option value="' + m + '">' + (+m.slice(4)) + '월</option>').join('');
+    mSel.value = r.pickM;
+    if (r.errs) {
+      DATA = [];
+      log('✖ 파일에 오류 ' + r.errs + '건이 있어 입력할 수 없어요. 출결앱에서 고친 뒤 다시 내보내 주세요:', 'err');
+      r.rows.filter(x => x.problems.length).slice(0, 10).forEach(x => log('  · ' + (x.dRaw || '') + ' ' + (x.noRaw || '') + '번 ' + (x.type || '') + ' → ' + x.problems.join(', '), 'err'));
+    } else {
+      DATA = r.data;
+      if (TEXT) log('파일 준비 완료: ' + (r.pickM ? (+r.pickM.slice(4)) + '월' : '전체') + ' ' + r.good + '건, ' + DATA.length + '일', 'ok');
+    }
+    renderList(); refreshInfo(); setTab('출결');
+  }
+  fileBtn.onclick = () => { if (!busy) fileIn.click(); };
+  fileIn.onchange = () => { const f = fileIn.files[0]; fileIn.value = ''; if (f) handleFile(f); };
+  /* 암호 걸린 파일: 비밀번호를 먼저 넣었든 나중에 넣었든 열 수 있게 잠깐 들고 있어요 (메모리에만) */
+  let PENDING = '';
+  async function unlock() {
+    if (!PENDING || !pwIn.value) return;
+    let t;
+    try { t = await K.decryptText(PENDING, pwIn.value); }
+    catch (e) { log('✖ 비밀번호가 맞지 않아요. 다시 입력하고 Enter를 누르세요.', 'err'); pwIn.value = ''; pwIn.focus(); return; }
+    PENDING = ''; pwIn.value = '';
+    TEXT = t; pickM = null; loadText();
+  }
+  async function handleFile(f) {
+    if (busy) { log('진행 중에는 파일을 바꿀 수 없어요.', 'warn'); return; }
+    const t = K.readFileText(await f.arrayBuffer());
+    if (t.startsWith('NEISATT1')) {
+      PENDING = t;
+      if (!pwIn.value) { log('🔒 암호가 걸린 파일이에요. 비밀번호를 입력하고 Enter를 누르세요.', 'warn'); pwIn.focus(); return; }
+      await unlock(); return;
+    }
+    PENDING = ''; pwIn.value = '';
+    TEXT = t; pickM = null; loadText();
+  }
+  /* 나이스 화면이 키 입력을 가로채지 않게 막고, Enter로 암호 풀기 */
+  ['keydown', 'keyup', 'keypress'].forEach(n => pwIn.addEventListener(n, e => {
+    e.stopPropagation();
+    if (n === 'keydown' && e.key === 'Enter') { e.preventDefault(); if (PENDING) unlock(); else log('비밀번호를 받았어요. 이제 파일을 이 패널에 놓으세요.'); }
+  }));
+  /* 드래그앤드롭: 패널에 놓으면 열기. 패널 밖에 잘못 놓아도 나이스 화면이 파일로 바뀌지 않게 막아요. */
+  const hasFiles = e => e.dataTransfer && [...(e.dataTransfer.types || [])].includes('Files');
+  const dropHint = h('div', 'position:absolute;inset:0;display:none;align-items:center;justify-content:center;background:rgba(47,107,255,.12);border:3px dashed #2f6bff;border-radius:12px;color:#2f6bff;font-weight:700;font-size:15px;pointer-events:none', '여기에 출결 파일을 놓으세요');
+  box.appendChild(dropHint);
+  let dragDepth = 0;
+  panel.addEventListener('dragenter', e => { if (!hasFiles(e)) return; e.preventDefault(); setOpen(true); dragDepth++; dropHint.style.display = 'flex'; });
+  panel.addEventListener('dragleave', e => { if (!hasFiles(e)) return; if (--dragDepth <= 0) { dragDepth = 0; dropHint.style.display = 'none'; } });
+  panel.addEventListener('dragover', e => { if (!hasFiles(e)) return; e.preventDefault(); e.dataTransfer.dropEffect = 'copy'; });
+  panel.addEventListener('drop', e => {
+    if (!hasFiles(e)) return; e.preventDefault(); e.stopPropagation();
+    dragDepth = 0; dropHint.style.display = 'none';
+    const f = e.dataTransfer.files[0]; if (f) handleFile(f);
+  });
+  const blockOver = e => { if (hasFiles(e) && !panel.contains(e.target)) { e.preventDefault(); e.dataTransfer.dropEffect = 'none'; } };
+  const blockDrop = e => { if (hasFiles(e) && !panel.contains(e.target)) { e.preventDefault(); log('파일은 이 패널 위에 놓아 주세요.', 'warn'); } };
+  window.addEventListener('dragover', blockOver, true);
+  window.addEventListener('drop', blockDrop, true);
+  mSel.onchange = () => { if (busy) return; pickM = mSel.value; loadText(); };
+  wipeBtn.onclick = () => { if (busy) return; DATA = []; TEXT = ''; PENDING = ''; pickM = null; pwIn.value = ''; mSel.innerHTML = ''; logBox.innerHTML = ''; renderList(); refreshInfo(); setTab('출결'); log('자료를 지웠어요.'); };
+  const setState = (i, text, color) => { rows[i].st.textContent = text; rows[i].st.style.color = color; };
+
+  /* 화면에 조회된 날짜: 자료의 날짜 → 조회조건 날짜 → 날짜칸 순서로 확인 (저장 기록이 없는 날은 자료 날짜가 비어 있음) */
+  const norm8 = v => String(v == null ? '' : v).replace(/\D/g, '').slice(0, 8);
+  function shownYmd(c) {
+    const a = c.ds.getRowCount() ? norm8(c.ds.getValue(0, 'atteYmd')) : '';
+    let b = ''; try { b = norm8(c.dm.getValue('atteYmd')); } catch (e) {}
+    const d = c.dti ? norm8(c.dti.value) : '';
+    return a || b || d;
+  }
+  function diag(c) {
+    let b = ''; try { b = c.dm.getValue('atteYmd'); } catch (e) {}
+    return '[학생 ' + c.ds.getRowCount() + '명 · 자료날짜 ' + (c.ds.getRowCount() ? c.ds.getValue(0, 'atteYmd') : '-') + ' · 조회날짜 ' + b + ' · 날짜칸 ' + (c.dti ? c.dti.value : '-') + ']';
+  }
+  async function gotoDate(ymd) {
+    const c = ctx();
+    if (!c.dti) throw new Error('날짜 입력칸을 찾지 못했어요.');
+    put(c.dti, ymd); await sleep(300);
+    const loaded = () => { const c2 = ctx(); return c2.ds.getRowCount() > 0 && norm8(c2.dti.value) === ymd && shownYmd(c2) === ymd; };
+    const tried = [];
+    for (const way of searchWays(c)) {
+      const r = await act([way], ctx().subList, 15000);
+      r.msgs.filter(Boolean).forEach(m => log('  나이스: ' + m));
+      tried.push(way[0] + ':' + r.state);
+      for (let k = 0; k < 20; k++) { if (loaded()) { await sleep(250); return; } await sleep(200); }
+      put(ctx().dti, ymd);
+    }
+    throw new Error('날짜 이동/조회를 확인하지 못했어요. (' + tried.join(', ') + ') ' + diag(ctx()));
+  }
+
+  /* 나이스 '저장 대기 목록'(dsListInsertDelete)의 사유도 같이 고치기 */
+  function patchIns(c, items) {
+    let n = 0; const ins = c.ins; if (!ins) return 0;
+    for (const it of items) {
+      const mr = rowOf(c.ds, it.no); const inv = mr >= 0 ? String(c.ds.getValue(mr, 'stuInvlNo') || '') : '';
+      for (let r = 0; r < ins.getRowCount(); r++) {
+        const same = (inv && String(ins.getValue(r, 'stuInvlNo') || '') === inv) || normNo(ins.getValue(r, 'clsNo')) === String(it.no);
+        if (!same) continue;
+        if (String(ins.getValue(r, 'atteRmkCn') || '') !== (it.reason || '')) { try { ins.setValue(r, 'atteRmkCn', it.reason || ''); } catch (e) {} }
+        n++;
+      }
+    }
+    return n;
+  }
+  async function fillDay(day) {
+    const c = ctx(); const { g, ds } = c;
+    if (ds.getRowCount() === 0) throw new Error('학생 목록이 없어요. [조회]를 먼저 해 주세요.');
+    const cur = shownYmd(c);
+    if (cur !== day.ymd) throw new Error('화면 날짜(' + fmt(cur) + ')와 입력할 날짜(' + fmt(day.ymd) + ')가 달라요. ' + diag(c));
+    if (c.clear && c.clear.value === 'Y') { put(c.clear, 'N'); log('“깨끗이” 체크를 해제했어요.', 'warn'); }
+    let ok = 0, skip = 0, fail = 0; const filled = [];
+    for (const it of day.items) {
+      const tag = it.no + '번 ' + it.label;
+      const row = rowOf(ds, it.no);
+      if (row < 0) { log('✖ ' + tag + ': 이 날짜 목록에 해당 번호가 없어요', 'err'); fail++; continue; }
+      if (it.name) {
+        const nm = String(ds.getValue(row, 'stuFlnm') || '').replace(/\s/g, ''), an = it.name.replace(/\s/g, '');
+        if (nm && nm !== an) {
+          if (!/[가-힣]/.test(nm)) log('! ' + tag + ': 나이스 이름이 영문(외국어)이라 번호로만 확인했어요', 'warn');
+          else { log('✖ ' + tag + ': 나이스 명단의 이름과 달라서 건너뜀 (번호 확인)', 'err'); fail++; continue; }
+        }
+      }
+      put(c.cmb, it.code); put(c.slot, it.reason || ''); typeText(dom(c.slot), it.reason || ''); await sleep(120);
+      if (String(c.cmb.value) !== it.code) { log('✖ ' + tag + ': 출결구분 선택 실패', 'err'); fail++; continue; }
+      const want = it.absent ? ['jo', 'gyo1','gyo2','gyo3','gyo4','gyo5','gyo6','gyo7','gyo8','gyo9','gyo10', 'jong'] : it.cols;
+      const targets = [];
+      for (const col of want) {
+        const el = findCell(c, it.no, col, row);
+        const visible = el && el.getClientRects().length > 0;
+        if (!visible) continue;                       // 그날 없는 교시는 건너뜀
+        if (it.absent && /^gyo/.test(col)) {
+          const n = col.slice(3);
+          if (!(ds.getValue(row, 'estblSbjtNm' + n) || ds.getValue(row, 'g' + n) === 'Y')) continue;
+        }
+        targets.push(col);
+      }
+      it.used = targets;
+      let status = 'ok', clicked = false;
+      if (!targets.length) { log('✖ ' + tag + ': 입력할 교시 칸을 찾지 못했어요', 'err'); status = 'fail'; }
+      for (const col of targets) {
+        if (status === 'fail') break;
+        const before = ds.getValue(row, col) || '';
+        if (before !== '') {
+          if (clicked) continue;                      // 앞 칸을 누르면서 나이스가 자동으로 채운 칸
+          log('! ' + tag + ': ' + COL_NM(col) + ' 칸에 이미 "' + before + '"가 있어 건너뜀 (직접 확인)', 'warn'); status = 'skip'; break;
+        }
+        const el = findCell(c, it.no, col, row);
+        const s0 = snap(ds); fire(el);
+        for (let w = 0; w < 1500; w += 50) { await sleep(50); if (snap(ds)[row] !== s0[row]) break; }
+        await sleep(80);
+        if (closeStrayDialogs()) { log('✖ ' + tag + ': ' + COL_NM(col) + ' 칸에서 예상 못한 창이 떠서 닫았어요', 'err'); status = 'fail'; break; }
+        const s1 = snap(ds);
+        const changed = s1.map((v, k) => v !== s0[k] ? k : -1).filter(k => k >= 0);
+        if (changed.some(k => k !== row)) throw new Error('다른 학생 칸이 바뀌었어요! 저장하지 말고 나이스 [조회]를 다시 눌러 되돌린 뒤 알려 주세요.');
+        if (!changed.length) { log('✖ ' + tag + ': ' + COL_NM(col) + ' 클릭이 반영되지 않았어요', 'err'); status = 'fail'; break; }
+        clicked = true;
+      }
+      if (status === 'skip' && it.reason) {
+        const cur = String(ds.getValue(row, 'atteRmkCn') || '').trim();
+        if (cur !== it.reason) log('! ' + it.no + '번 사유가 "' + cur + '"로 되어 있어요. 이미 입력된 날이라 직접 "' + it.reason + '"로 고쳐 주세요.', 'warn');
+      }
+      if (status === 'ok') {
+        // 사유 칸에는 출결앱 사유만. 나이스가 자동으로 적는 '5교시' 같은 글은 지워요.
+        const AUTO = /^[\d,\s~-]*교시$|^조회$|^종례$/;
+        const want = it.reason || '';
+        for (let k = 0; k < 3; k++) {
+          await sleep(300);
+          const cur = String(ds.getValue(row, 'atteRmkCn') || '').trim();
+          if (cur === want) continue;
+          if (!want && cur && !AUTO.test(cur)) break;      // 사유가 없고, 원래 있던 글이면 건드리지 않음
+          const rc = findCell(c, it.no, 'atteRmkCn', row);
+          if (rc) { rc.scrollIntoView({ block: 'center' }); typeText(rc, want); await sleep(150); }
+          if (String(ds.getValue(row, 'atteRmkCn') || '').trim() !== want) { try { g.setCellValue(row, cellIdx(g, 'atteRmkCn'), want, true); } catch (e) {} }
+        }
+        patchIns(c, [it]);
+      }
+      if (status === 'ok' && String(ds.getValue(row, 'atteRmkCn') || '').trim() !== (it.reason || '') && it.reason) { log('✖ ' + tag + ': 사유 입력이 반영되지 않았어요', 'err'); status = 'fail'; }
+      if (status === 'ok') { ok++; filled.push(it); log('✔ ' + tag + ' (' + (it.absent ? '하루 전체' : it.used.map(COL_NM).join(',')) + ')' + (it.reason ? ' · ' + it.reason : ''), 'ok'); }
+      else if (status === 'skip') skip++; else fail++;
+    }
+    put(c.cmb, ''); put(c.slot, '');
+    return { ok, skip, fail, filled };
+  }
+
+  /* 나이스 알림창(확인/예) 자동 처리 + 서버 응답 대기 */
+  const OK_TXT = ['예', '확인', 'OK', '저장'];
+  function closeStrayDialogs() {
+    let closed = false;
+    document.querySelectorAll('.cl-dialog, [role="dialog"], [role="alertdialog"]').forEach(dlg => {
+      if (panel.contains(dlg) || !dlg.offsetParent) return;
+      const btns = [...dlg.querySelectorAll('.cl-button, button, [role="button"]')].filter(b => b.offsetParent);
+      const cl = btns.find(b => ['닫기', '취소'].includes((b.textContent || '').trim()));
+      if (cl) { fire(cl); closed = true; }
+    });
+    return closed;
+  }
+  function handleDialogs(msgs) {
+    let clicked = false;
+    document.querySelectorAll('.cl-dialog, [role="dialog"], [role="alertdialog"]').forEach(dlg => {
+      if (panel.contains(dlg) || dlg.dataset.neisHelperDone || !dlg.offsetParent) return;
+      const btns = [...dlg.querySelectorAll('.cl-button, button, [role="button"]')].filter(b => b.offsetParent);
+      let pick = null;
+      for (const t of OK_TXT) { pick = btns.find(b => (b.textContent || '').trim() === t); if (pick) break; }
+      if (!pick) return;
+      let msg = (dlg.textContent || '').replace(/\s+/g, ' ');
+      btns.forEach(b => { msg = msg.replace((b.textContent || '').trim(), ''); });
+      msgs.push(msg.trim().slice(0, 120));
+      dlg.dataset.neisHelperDone = '1'; fire(pick); clicked = true;
+    });
+    return clicked;
+  }
+  /* 버튼 누르기: 반응(서버 요청·알림창)이 없으면 다음 방식으로 다시 시도 */
+  async function act(clicks, sub, timeout) {
+    const msgs = []; let state = 'wait', active = false;
+    const onStart = () => { active = true; };
+    const onOk = () => { active = true; if (state === 'wait') state = 'done'; };
+    const onErr = () => { active = true; state = 'error'; };
+    const EV = [['before-submit', onStart], ['receive', onStart], ['submit-success', onOk], ['submit-done', onOk], ['submit-error', onErr], ['submit-timeout', onErr]];
+    try { EV.forEach(([n, f]) => sub.addEventListener(n, f)); } catch (e) {}
+    const oc = window.confirm, oa = window.alert;
+    window.confirm = m => { active = true; msgs.push(String(m)); return true; };
+    window.alert = m => { active = true; msgs.push(String(m)); };
+    let quiet = 0, how = '';
+    try {
+      for (const [name, fn] of clicks) {
+        try { fn(); } catch (e) { continue; }
+        for (let t = 0; t < 3000 && !active; t += 150) {
+          await sleep(150);
+          if (handleDialogs(msgs)) active = true;
+        }
+        if (active) { how = name; break; }
+      }
+      if (!active) return { state: 'noreact', msgs, how };
+      for (let t = 0; t < timeout; t += 200) {
+        await sleep(200);
+        if (handleDialogs(msgs)) quiet = 0; else quiet += 200;
+        if (state !== 'wait' && quiet >= 600) break;
+        if (state === 'wait' && quiet >= 4000) { state = 'assumed'; break; }
+      }
+    } finally {
+      window.confirm = oc; window.alert = oa;
+      try { EV.forEach(([n, f]) => sub.removeEventListener(n, f)); } catch (e) {}
+    }
+    return { state, msgs, how };
+  }
+  const apiClick = ctrl => { if (typeof ctrl.click === 'function') ctrl.click(); else throw 0; };
+  const domClick = ctrl => { const el = dom(ctrl); if (!el) throw 0; fire(el); };
+  const searchWays = c => [['내부', () => apiClick(c.btnSearch)], ['클릭', () => domClick(c.btnSearch)], ['직접요청', () => c.subList.send()]];
+  const saveWays = c => [['내부', () => apiClick(c.btnSave)], ['클릭', () => domClick(c.btnSave)]];
+
+  async function saveAndVerify(day, filled) {
+    let c = ctx();
+    log('저장 중…');
+    patchIns(c, filled);
+    const onBefore = () => { try { patchIns(ctx(), filled); } catch (e) {} };
+    try { c.subSave.addEventListener('before-submit', onBefore); } catch (e) {}
+    let sv;
+    try { sv = await act(saveWays(c), c.subSave, 20000); }
+    finally { try { c.subSave.removeEventListener('before-submit', onBefore); } catch (e) {} }
+    if (sv.state === 'noreact') throw new Error('[저장] 버튼이 반응하지 않아요. 나이스에서 직접 저장해 주세요.');
+    sv.msgs.filter(Boolean).forEach(m => log('  나이스: ' + m));
+    if (sv.state === 'error') throw new Error('나이스가 저장 오류를 알렸어요. 위 메시지를 확인해 주세요.');
+    if (sv.state === 'wait') throw new Error('저장 완료 신호를 받지 못했어요. 나이스 화면을 확인해 주세요.');
+    log('저장 확인을 위해 다시 조회해요…');
+    c = ctx();
+    let reloaded = false; const onLoad = () => { reloaded = true; };
+    try { c.ds.addEventListener('load', onLoad); } catch (e) {}
+    const rq = await act(searchWays(c), c.subList, 20000);
+    try { c.ds.removeEventListener('load', onLoad); } catch (e) {}
+    rq.msgs.filter(Boolean).forEach(m => log('  나이스: ' + m));
+    if (!reloaded && rq.state !== 'done') throw new Error('다시 조회가 됐는지 확인하지 못했어요. 저장은 됐을 수 있으니 나이스에서 [조회]를 눌러 직접 확인해 주세요.');
+    await sleep(500);
+    c = ctx(); const ds = c.ds;
+    if (!ds.getRowCount() || shownYmd(c) !== day.ymd) throw new Error('다시 조회한 화면의 날짜가 달라요. ' + diag(c));
+    let bad = 0;
+    for (const it of filled) {
+      const row = rowOf(ds, it.no);
+      let okv = row >= 0;
+      if (okv) okv = (it.used || it.cols).every(col => (ds.getValue(row, col) || '') !== '');
+      if (okv && it.reason) okv = String(ds.getValue(row, 'atteRmkCn') || '').trim() === it.reason;
+      if (!okv) { bad++; log('✖ 저장 확인 실패: ' + it.no + '번 ' + it.label, 'err'); }
+    }
+    if (bad) throw new Error(bad + '건이 저장되지 않았어요. 나이스 화면에서 직접 확인해 주세요.');
+    log('✔ ' + fmt(day.ymd) + ' 저장 확인 완료 (' + filled.length + '건)', 'ok');
+  }
+
+  async function doDay(i) {
+    const day = DATA[i]; const t0 = Date.now();
+    log('── ' + fmt(day.ymd) + ' 시작');
+    setState(i, '진행 중', '#2f6bff');
+    try {
+      if (autoDate.checked) await gotoDate(day.ymd);
+      const r = await fillDay(day);
+      log(fmt(day.ymd) + ' 입력: 성공 ' + r.ok + ' · 건너뜀 ' + r.skip + ' · 실패 ' + r.fail, r.fail ? 'warn' : 'ok');
+      if (r.fail) { setState(i, '실패-미저장', '#b25e00'); log('실패가 있어 저장하지 않았어요. 화면을 확인하고 직접 고치거나 [조회]로 되돌려 주세요.', 'warn'); return false; }
+      if (!autoSave.checked) { setState(i, '저장하세요', '#12a150'); return true; }
+      if (!r.ok) { setState(i, '변경 없음', '#667085'); rows[i].done = true; return true; }
+      await saveAndVerify(day, r.filled);
+      setState(i, '저장 완료', '#12a150'); rows[i].done = true;
+      log('  (' + Math.round((Date.now() - t0) / 1000) + '초 걸림)');
+      return true;
+    } catch (e) {
+      log('✖ ' + e.message, 'err'); setState(i, '오류', '#d92d20');
+      try { const c = ctx(); put(c.cmb, ''); put(c.slot, ''); } catch (_) {}
+      return false;
+    }
+  }
+
+  let stopReq = false;
+  const lock = on => { busy = on; rows.forEach(r => r.b.disabled = on); allBtn.disabled = on || !DATA.length; fileBtn.disabled = on; mSel.disabled = on; wipeBtn.disabled = on; };
+  async function run(i) {
+    if (busy) return; lock(true);
+    await doDay(i);
+    refreshInfo(); lock(false);
+  }
+  allBtn.onclick = async () => {
+    if (busy) return;
+    if (!autoSave.checked && !confirm('자동 저장이 꺼져 있어요. 저장하지 않고 다음 날짜로 넘어가면 입력이 사라질 수 있어요. 자동 저장을 켤까요?')) return;
+    autoSave.checked = true; autoDate.checked = true;
+    stopReq = false; lock(true);
+    let n = 0;
+    for (let i = 0; i < DATA.length; i++) {
+      if (rows[i].done) continue;
+      if (stopReq) { log('사용자가 중지했어요.', 'warn'); break; }
+      setTab((i + 1) + '/' + DATA.length, '#2f6bff');
+      const ok = await doDay(i); n++;
+      refreshInfo();
+      if (!ok) { log('문제가 생겨 여기서 멈췄어요. 해결 후 다시 [전체 자동 실행]을 누르면 남은 날짜부터 이어서 해요.', 'warn'); break; }
+    }
+    const fin = rows.every(r => r.done);
+    setTab(fin ? '완료' : '확인', fin ? '#12a150' : '#d92d20');
+    if (!fin) setOpen(true);
+    if (fin) log('🎉 모든 날짜 입력·저장이 끝났어요. 나이스에서 전체를 확인한 뒤 출결마감을 진행하세요.', 'ok');
+    lock(false);
+  };
+  stopBtn.onclick = () => { stopReq = true; log('지금 날짜가 끝나면 멈춰요…', 'warn'); };
+
+  renderList(); refreshInfo();
+  log('출결 파일을 이 패널에 놓으세요. (암호 파일이면 비밀번호는 앞이든 뒤든 넣으면 돼요)');
+}
+
+/* ===================== 공통: 파일 해석 (메모리에서만 처리, 어디에도 저장하지 않음) ===================== */
+function CORE() {
+const TYPES = {'질병결석':'01','미인정결석':'02','기타결석':'03','출석인정결석':'04','질병지각':'11','미인정지각':'12','기타지각':'13','출석인정지각':'14','질병조퇴':'21','미인정조퇴':'22','기타조퇴':'23','출석인정조퇴':'24','질병결과':'31','미인정결과':'32','기타결과':'33','출석인정결과':'34'};
+const COL_NM = c => c === 'chulgyulGb' ? '하루 전체(조회~종례)' : c === 'jo' ? '조회' : c === 'jong' ? '종례' : c.replace('gyo','') + '교시';
+function parseCSV(text) {
+  const lines = []; let open = false;
+  text.replace(/\r/g, '').split('\n').forEach(l => { // 메모 안의 줄바꿈 때문에 한 기록이 여러 줄로 나뉘면 다시 이어 붙이기
+    if (open) lines[lines.length - 1] += ' ' + l.trim();
+    else if (l.trim() !== '') lines.push(l);
+    else return;
+    const cur = lines[lines.length - 1];
+    open = cur.trim()[0] === '"' && (cur.match(/"/g) || []).length % 2 === 1;
+  });
+  return lines.map(line => {
+    const delim = line.includes('\t') ? '\t' : ',';
+    const out = []; let cur = '', q = false;
+    for (let i = 0; i < line.length; i++) {
+      const ch = line[i];
+      if (q) { if (ch === '"') { if (line[i + 1] === '"') { cur += '"'; i++; } else q = false; } else cur += ch; }
+      else if (ch === '"') q = true;
+      else if (ch === delim) { out.push(cur); cur = ''; }
+      else cur += ch;
+    }
+    out.push(cur);
+    return out.map(s => s.trim());
+  });
+}
+function normDate(s, y) {
+  s = (s || '').replace(/\s/g, '').replace(/\.$/, '');
+  let m = s.match(/^(\d{4})[-./](\d{1,2})[-./](\d{1,2})$/);
+  if (m) return mk(+m[1], +m[2], +m[3]);
+  m = s.match(/^(\d{4})(\d{2})(\d{2})$/);
+  if (m) return mk(+m[1], +m[2], +m[3]);
+  m = s.match(/^(\d{1,2})[-./](\d{1,2})$/);
+  if (m) return mk(+y, +m[1], +m[2]);
+  return null;
+  function mk(Y, M, D) { const d = new Date(Y, M - 1, D); if (d.getFullYear() !== Y || d.getMonth() !== M - 1 || d.getDate() !== D) return null; return '' + Y + String(M).padStart(2, '0') + String(D).padStart(2, '0'); }
+}
+function parsePeriods(s) {
+  s = (s || '').replace(/교시/g, '').replace(/\s/g, '');
+  if (!s) return [];
+  const out = [];
+  for (const part of s.split(/[,·;]/)) {
+    if (!part) continue;
+    if (part === '조회') { out.push('jo'); continue; }
+    if (part === '종례') { out.push('jong'); continue; }
+    const m = part.match(/^(\d{1,2})(?:[-~](\d{1,2}))?$/);
+    if (!m) return null;
+    const a = +m[1], b = m[2] ? +m[2] : a;
+    if (a < 1 || b > 10 || a > b) return null;
+    for (let i = a; i <= b; i++) out.push('gyo' + i);
+  }
+  return [...new Set(out)];
+}
+async function decryptText(txt, pw) {
+  const raw = Uint8Array.from(atob(txt.replace(/^NEISATT1\s*/, '').replace(/\s/g, '')), c => c.charCodeAt(0));
+  const salt = raw.slice(0, 16), iv = raw.slice(16, 28), ct = raw.slice(28);
+  const base = await crypto.subtle.importKey('raw', new TextEncoder().encode(pw), 'PBKDF2', false, ['deriveKey']);
+  const key = await crypto.subtle.deriveKey({ name: 'PBKDF2', salt, iterations: 200000, hash: 'SHA-256' }, base, { name: 'AES-GCM', length: 256 }, false, ['decrypt']);
+  return new TextDecoder().decode(await crypto.subtle.decrypt({ name: 'AES-GCM', iv }, key, ct));
+}
+
+/* 예전 기록은 상세와 메모에 같은 말이 들어 있을 수 있어요 → 겹치면 한 번만 */
+function joinReason(d, m) {
+  if (!d || m.includes(d)) return m;
+  if (!m || d.includes(m)) return d;
+  return d + ' ' + m;
+}
+function readFileText(buf) {
+  let t = new TextDecoder('utf-8').decode(buf);
+  if (!t.startsWith('NEISATT1') && t.includes('�')) { try { t = new TextDecoder('euc-kr').decode(buf); } catch (_) {} }
+  return t.replace(/^/, '');
+}
+/* pickM: null=가장 최근 달, ''=전체, 'YYYYMM'=그 달 */
+function buildData(text, year, pickM) {
+  const recs = parseCSV(text || '');
+  const head = recs[0] || [];
+  const appMode = head.includes('출결유형') && head.includes('학생번호');
+  const H = n => head.indexOf(n);
+  const rowsIn = [];
+  recs.forEach((r, idx) => {
+    if (idx === 0 && (appMode || /날짜/.test(r[0] || ''))) return;
+    if (appMode) {
+      // 예전 출결앱 파일은 교시('2교시, 3교시, …')가 쉼표 때문에 여러 칸으로 쪼개져 있어요 → 다시 합치기
+      const extra = r.length - head.length, pi = H('교시');
+      if (extra > 0 && pi >= 0) r = r.slice(0, pi).concat([r.slice(pi, pi + extra + 1).join(',')], r.slice(pi + extra + 1));
+      const g = n => (H(n) >= 0 ? (r[H(n)] || '') : '').trim();
+      const type = g('출결유형'), rs = g('출결사유');
+      const pre = rs === '인정' ? '출석인정' : rs;
+      rowsIn.push({ dRaw: g('날짜'), noRaw: g('학생번호'), name: g('학생이름'),
+        typeRaw: rs ? pre + type : '', noReason: !rs, typeShown: (rs ? rs + ' ' : '') + type,
+        perRaw: g('교시'), reason: joinReason(g('출결상세'), g('메모')) });
+    } else {
+      const [dRaw, noRaw, typeRaw, perRaw, reason = ''] = r;
+      rowsIn.push({ dRaw, noRaw, typeRaw, perRaw, reason, name: '' });
+    }
+  });
+  const months = [...new Set(rowsIn.map(x => normDate(x.dRaw, year)).filter(Boolean).map(y => y.slice(0, 6)))].sort();
+  if (pickM === null || (pickM && !months.includes(pickM))) pickM = months.length ? months[months.length - 1] : '';
+  const rows = [], byDate = {}, seen = {}; let errs = 0, good = 0;
+  rowsIn.forEach(x => {
+    const { dRaw, noRaw, perRaw } = x; const reason = x.reason || '';
+    const problems = [];
+    const ymd = normDate(dRaw, year);
+    if (pickM && ymd && ymd.slice(0, 6) !== pickM) return;
+    const typeRaw = x.typeRaw;
+    if (x.noReason) problems.push('사유 구분(질병/미인정/기타/인정) 없음');
+    if (!ymd) problems.push('날짜 형식');
+    const no = String(noRaw || '').replace(/번$/, '').replace(/^0+(?=\d)/, '');
+    if (!/^\d{1,3}$/.test(no)) problems.push('번호');
+    const label = (typeRaw || '').replace(/\s/g, '');
+    const code = TYPES[label];
+    if (!code && !x.noReason) problems.push('구분');
+    const absent = !!(code && code[0] === '0');
+    let cols = [];
+    if (code && !absent) {
+      const p = parsePeriods(perRaw);
+      if (p === null) problems.push('교시 형식');
+      else if (!p.length) problems.push('교시 필요');
+      else cols = p;
+    }
+    if (ymd && no && !problems.length) {
+      const key = ymd + '-' + no;
+      if (seen[key] && (absent || seen[key] === 'absent')) problems.push('같은 날 결석 중복');
+      seen[key] = absent ? 'absent' : (seen[key] || 'part');
+    }
+    if (problems.length) errs++; else good++;
+    rows.push({ ymd, dRaw, no, noRaw, name: x.name || '', type: code ? label : (x.typeShown || typeRaw || ''),
+      cellText: absent ? COL_NM('chulgyulGb') : cols.map(COL_NM).join(', '), reason, problems });
+    if (!problems.length) (byDate[ymd] = byDate[ymd] || []).push({ no: +no, name: x.name || '', code, label, absent, cols, reason });
+  });
+  const data = Object.keys(byDate).sort().map(ymd => ({ ymd, items: byDate[ymd].sort((a, b) => a.no - b.no) }));
+  return { rows, data, months, pickM, good, errs };
+}
+return { buildData, decryptText, readFileText };
+}
+
+/* ===================== 도우미 페이지 (미리 확인용) ===================== */
+const $ = id => document.getElementById('nx-' + id);
+const C = CORE();
+const yearEl = $('year'); yearEl.value = new Date().getFullYear();
+let TEXT = '';            // 불러온 내용은 이 변수(메모리)에만 있어요. 새로고침/닫기 하면 사라져요.
+let pickM = null;
+
+function analyze() {
+  const r = C.buildData(TEXT, yearEl.value, pickM);
+  pickM = r.pickM;
+  const monthSel = $('month');
+  monthSel.innerHTML = '<option value="">전체</option>' + r.months.map(m => '<option value="' + m + '">' + m.slice(0, 4) + '년 ' + (+m.slice(4)) + '월</option>').join('');
+  monthSel.value = r.pickM;
+  const tbody = $('tbl').querySelector('tbody'); tbody.innerHTML = '';
+  r.rows.forEach(x => {
+    const tr = document.createElement('tr'); if (x.problems.length) tr.className = 'bad';
+    const cells = [x.ymd ? x.ymd.slice(0,4) + '.' + x.ymd.slice(4,6) + '.' + x.ymd.slice(6) : (x.dRaw || ''), (x.no || x.noRaw || '') + (x.name ? ' ' + x.name : ''), x.type, x.cellText, x.reason, x.problems.length ? '오류: ' + x.problems.join(', ') : '정상'];
+    cells.forEach(v => { const td = document.createElement('td'); td.textContent = v; tr.appendChild(td); });
+    tbody.appendChild(tr);
+  });
+  const sum = $('summary'); sum.innerHTML = '';
+  const pill = (t, c) => { const s = document.createElement('span'); s.className = 'pill ' + (c || ''); s.textContent = t; sum.appendChild(s); };
+  if (!r.good && !r.errs) { $('tbl').closest('.tblwrap').style.display = 'none'; return; }
+  $('tbl').closest('.tblwrap').style.display = '';
+  { pill('정상 ' + r.good + '건', 'ok'); pill(r.data.length + '일'); if (r.errs) pill('오류 ' + r.errs + '건', 'err'); }
+}
+function buildCode() { return '(' + RUNNER.toString() + ')(' + CORE.toString() + ');'; }
+const toast = t => showToast(t, '');
+
+$('codeOut').value = buildCode();
+function buildBookmarklet() {
+  const code = buildCode().replace(/\r/g, '').replace(/%/g, '%25').replace(/\n/g, '%0A').replace(/#/g, '%23');
+  return 'javascript:' + code + 'void 0;';
+}
+$('bm').href = buildBookmarklet();
+$('bm').onclick = e => { e.preventDefault(); toast('누르지 말고 즐겨찾기 막대로 끌어다 놓아 주세요.'); };
+$('copyBm').onclick = async () => {
+  try { await navigator.clipboard.writeText(buildBookmarklet()); toast('복사했어요. 즐겨찾기 URL 칸에 붙여넣으세요.'); }
+  catch (e) { toast('복사하지 못했어요.'); }
+};
+$('copy').onclick = async () => {
+  const code = buildCode();
+  try { await navigator.clipboard.writeText(code); toast('복사했어요. 나이스 콘솔에 붙여넣으세요.'); }
+  catch (e) { const t = $('codeOut'); t.style.display = ''; t.parentElement.open = true; t.select(); try { document.execCommand('copy'); toast('복사했어요.'); } catch (_) { toast('아래 칸에서 직접 복사해 주세요.'); } }
+};
+$('clearBtn').onclick = () => { TEXT = ''; pickM = null; $('pw').value = ''; analyze(); toast('화면의 자료를 지웠어요.'); };
+$('file').onchange = e => { const f = e.target.files[0]; e.target.value = ''; if (f) openFile(f); };
+function openFile(f) {
+  $('previewBox').open = true;
+  f.arrayBuffer().then(async buf => {
+    let t = C.readFileText(buf);
+    if (t.startsWith('NEISATT1')) {
+      const pw = $('pw').value || prompt('암호화된 출결 파일이에요. 비밀번호를 입력하세요.') || '';
+      if (!pw) return;
+      try { t = await C.decryptText(t, pw); } catch (err) { toast('비밀번호가 맞지 않아요.'); return; }
+      $('pw').value = '';
+      toast('🔓 암호를 풀었어요.');
+    }
+    TEXT = t; pickM = null; analyze();
+  });
+}
+(() => {
+  const isOn = () => document.getElementById('neisPanel').classList.contains('show');
+  const hasFiles = e => isOn() && e.dataTransfer && [...(e.dataTransfer.types || [])].includes('Files');
+  const zone = $('dropZone'); let depth = 0;
+  window.addEventListener('dragenter', e => { if (!hasFiles(e)) return; e.preventDefault(); depth++; zone.classList.add('over'); });
+  window.addEventListener('dragleave', e => { if (!hasFiles(e)) return; if (--depth <= 0) { depth = 0; zone.classList.remove('over'); } });
+  window.addEventListener('dragover', e => { if (!hasFiles(e)) return; e.preventDefault(); e.dataTransfer.dropEffect = 'copy'; });
+  window.addEventListener('drop', e => {
+    if (!hasFiles(e)) return; e.preventDefault(); depth = 0; zone.classList.remove('over');
+    const f = e.dataTransfer.files[0]; if (f) openFile(f);
+  });
+})();
+$('month').addEventListener('change', () => { pickM = $('month').value; analyze(); });
+yearEl.addEventListener('input', analyze);
+analyze();
+
+
+/* 오른쪽 패널 열고 닫기 */
+const panelEl = document.getElementById('neisPanel'), bgEl = document.getElementById('neisOverlay');
+window.openNeis = () => { closeSettings(); panelEl.classList.add('show'); bgEl.classList.add('show'); };
+window.closeNeis = () => { panelEl.classList.remove('show'); bgEl.classList.remove('show'); };
+window.neisGoExport = () => { closeNeis(); openSettings(); document.getElementById('exportMonth').scrollIntoView({ block: 'center' }); };
+document.addEventListener('keydown', e => { if (e.key === 'Escape') closeNeis(); });
+if (location.hash === '#neis') openNeis();
 })();
 </script>
 </body>
